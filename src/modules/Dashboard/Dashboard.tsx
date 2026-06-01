@@ -212,7 +212,7 @@ export function Dashboard() {
                       fish: 'Судак'
                     }
                   ].map((report) => (
-                    <div key={report.author + report.time} className="snap-start min-w-[280px] rounded-3xl border border-teal-800/50 bg-teal-950/50 p-5 shadow-[0_16px_40px_rgba(0,0,0,0.25)]">
+                    <div key={report.author + report.time} className="snap-start min-w-[280px] rounded-3xl border border-teal-800/50 bg-teal-950/50 p-5 transition-colors duration-200 hover:bg-teal-800/30 hover:border-teal-500/50">
                       <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-900/70 text-teal-300">
                           <User size={16} />
@@ -289,7 +289,7 @@ export function Dashboard() {
                 to={item.to}
                 onClick={() => setDrawerOpen(false)}
                 className={({ isActive }) =>
-                  `block rounded-3xl px-4 py-4 text-base font-medium transition ${isActive ? 'bg-teal-800 text-teal-100' : 'border border-slate-800/70 text-slate-300 hover:bg-slate-900/80 hover:text-white'}`
+                  `block rounded-3xl border px-4 py-4 text-base font-medium transition-colors duration-200 ${isActive ? 'bg-teal-800 text-teal-100 border-teal-600' : 'border border-slate-800/70 text-slate-300 hover:bg-teal-800/30 hover:border-teal-500/50 hover:text-slate-100'}`
                 }
               >
                 {item.label}

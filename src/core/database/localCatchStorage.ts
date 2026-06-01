@@ -5,6 +5,8 @@ export interface OfflineCatchRecord {
   timestamp: number;
   lat: number;
   lng: number;
+  species?: string;
+  weight?: number;
   notes?: string;
   tackle?: string;
   media_uris?: string[];
