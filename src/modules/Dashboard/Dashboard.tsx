@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Menu, X, Map, BookOpen, LineChart, Wind, Droplets, ArrowUpRight, ArrowDownRight, ArrowRight, Fish, MessageSquare } from 'lucide-react';
 
 export default function Dashboard() {

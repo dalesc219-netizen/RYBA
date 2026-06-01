@@ -1,7 +1,7 @@
 ﻿import React, { Suspense } from 'react';
 import { HashRouter as Router, Routes, Route } from 'react-router-dom';
 import { ErrorBoundary } from './shared/components/ErrorBoundary';
-import { Dashboard } from './modules/Dashboard/Dashboard';
+import  Dashboard  from './modules/Dashboard/Dashboard';
 import { Diary } from './modules/Diary/Diary';
 
 // Lazy load MapScreen to improve startup performance
