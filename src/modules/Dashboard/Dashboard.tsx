@@ -1,370 +1,303 @@
-﻿import { useState, useEffect } from 'react';
-import { Target, Thermometer, Wind, Gauge, Droplets, Fish, MapPin, Search, X, MessageCircle } from 'lucide-react';
-import { Bug } from 'lucide-react';
-import { useAppStore } from '../../core/store';
-import { saveCatch, type OfflineCatchRecord } from '../../core/database/localCatchStorage';
-import { useWeather } from '../../hooks/useWeather';
-import { useParserReports } from '../../hooks/useParserReports';
-import { reverseGeocode, forwardGeocode } from '../../utils/geocoding';
-import { ForecastEngine } from '../../core/ForecastEngine';
+﻿import { useState } from 'react';
+import { Menu, X, ArrowUp, ArrowRight, ArrowDown, Fish, Activity, Wind, Droplet, CloudRain, Thermometer, MessageSquare, User, Clock } from 'lucide-react';
+import { NavLink } from 'react-router-dom';
 
-function getWindDirection(degrees: number) {
-  const dirs = ['Северный', 'Сев-Вост', 'Восточный', 'Юго-Вост', 'Южный', 'Юго-Зап', 'Западный', 'Сев-Зап'];
-  return dirs[Math.round(((degrees %= 360) < 0 ? degrees + 360 : degrees) / 45) % 8];
-}
-
-function getGradientByTime() {
-  const hour = new Date().getHours();
-  if (hour >= 5 && hour < 10) return 'bg-gradient-to-br from-indigo-900 via-sky-800 to-blue-900';
-  if (hour >= 10 && hour < 18) return 'bg-gradient-to-br from-blue-800 via-sky-700 to-indigo-900';
-  if (hour >= 18 && hour < 22) return 'bg-gradient-to-br from-slate-900 via-indigo-900 to-blue-900';
-  return 'bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950';
-}
+const navItems = [
+  { to: '/', label: 'Прогноз' },
+  { to: '/map', label: 'Карта (Лоция)' },
+  { to: '/diary', label: 'Дневник' }
+];
 
 export function Dashboard() {
-  const { userLocation, setUserLocation } = useAppStore();
-  const [isCapturing, setIsCapturing] = useState(false);
-  const { data: weather, loading: weatherLoading } = useWeather();
-  const { data: report, loading: reportLoading } = useParserReports();
-  const [locationName, setLocationName] = useState('Определение локации...');
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [isSearching, setIsSearching] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (userLocation) {
-      reverseGeocode(userLocation[0], userLocation[1]).then(name => setLocationName(name));
-    }
-  }, [userLocation]);
-
-  useEffect(() => {
-    if (!toastMessage) return;
-    const timer = window.setTimeout(() => setToastMessage(null), 3000);
-    return () => window.clearTimeout(timer);
-  }, [toastMessage]);
-
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!searchQuery.trim()) return;
-    setIsSearching(true);
-    const coords = await forwardGeocode(searchQuery);
-    setIsSearching(false);
-    if (coords) {
-      setUserLocation(coords);
-      setIsModalOpen(false);
-      setSearchQuery('');
-    } else {
-      alert('Локация не найдена');
-    }
-  };
-
-  const handleQuickCatch = () => {
-    setIsCapturing(true);
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          const { latitude, longitude } = position.coords;
-          setUserLocation([latitude, longitude]);
-
-          try {
-            const newCatch: OfflineCatchRecord = {
-              id: crypto.randomUUID(),
-              timestamp: Date.now(),
-              lat: latitude,
-              lng: longitude,
-              notes: ''
-            };
-
-            await saveCatch(newCatch);
-            if (navigator.vibrate) navigator.vibrate(200);
-            setToastMessage('Улов сохранён офлайн!');
-          } catch (error) {
-            console.error('Failed to save catch:', error);
-            alert('Ошибка при сохранении');
-          } finally {
-            setIsCapturing(false);
-          }
-        },
-        (error) => {
-          console.error(error);
-          alert('Не удалось получить координаты. Включите GPS.');
-          setIsCapturing(false);
-        },
-        { enableHighAccuracy: true, timeout: 10000 }
-      );
-    } else {
-      alert('Геолокация не поддерживается');
-      setIsCapturing(false);
-    }
-  };
-
-  
-
-  // Debug / mock scenarios
-  const [debugMode, setDebugMode] = useState(false);
-  const [debugScenario, setDebugScenario] = useState<0|1|2 | null>(null);
-
-  const baseWeather = weather ?? {
-    wind_speed_10m: 0,
-    wind_direction_10m: 0,
-    surface_pressure: 750,
-    temperature_2m: 10,
-    sunrise: new Date().toISOString(),
-    sunset: new Date().toISOString(),
-    is_day: 1,
-    cloud_cover: 0
-  };
-
-  const scenarios = {
-    0: {
-      name: 'Идеально',
-      weather: { ...baseWeather, wind_speed_10m: 3, wind_direction_10m: 225, is_day: 1, cloud_cover: 20 }, // SW
-      pressureDelta12: 0,
-      report: { modifiers: { zander: 1.3, perch: 1.3 }, hot_lures: ['Воблер', 'Твич'], summary: 'Идеальный клёв на русле' }
-    },
-    1: {
-      name: 'Шторм',
-      weather: { ...baseWeather, wind_speed_10m: 8, wind_direction_10m: 45, is_day: 0, cloud_cover: 100 }, // NE
-      pressureDelta12: 5,
-      report: { modifiers: { zander: 0.4, perch: 0.4 }, hot_lures: ['Блесна'], summary: 'Штормовые условия, осторожно' }
-    },
-    2: {
-      name: 'Реальность',
-      weather: { ...baseWeather, wind_speed_10m: 4, wind_direction_10m: 135, is_day: 1, cloud_cover: 55 }, // SE
-      pressureDelta12: -2,
-      report: { modifiers: { zander: 1.0, perch: 1.0 }, hot_lures: [], summary: 'Обычная смена погоды' }
-    }
-  } as const;
-
-  // Determine active inputs (allow debug overrides)
-  const activeWeather = (debugMode && debugScenario !== null) ? scenarios[debugScenario].weather : weather;
-  const effectiveWeather = activeWeather ?? baseWeather;
-  const pressureDelta12 = (debugMode && debugScenario !== null) ? scenarios[debugScenario].pressureDelta12 : 0;
-  const activeReport = (debugMode && debugScenario !== null) ? scenarios[debugScenario].report : report;
-
-  const biteForecast = ForecastEngine.calculateBiteIndex(effectiveWeather, pressureDelta12, activeReport?.modifiers ?? {});
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   return (
-    <div className={`flex flex-col h-full text-slate-100 p-4 transition-colors duration-1000 ${getGradientByTime()}`}>
-      <div className="flex-1 overflow-y-auto pb-24 space-y-6">
-        <div
-          className="flex items-center justify-center gap-2 mt-2 mb-6 cursor-pointer hover:opacity-80 transition-opacity"
-          onClick={() => setIsModalOpen(true)}
-        >
-          <MapPin size={18} className="text-white" />
-          <span className="text-lg font-medium text-white shadow-sm drop-shadow-md">{locationName}</span>
-        </div>
-
-        <section className="bg-white/10 backdrop-blur-md border border-white/20 shadow-lg rounded-2xl p-5">
-          <h2 className="text-base font-semibold text-white/80 mb-4 flex items-center gap-2">
-            <Thermometer size={18} className="text-white/80" />
-            ТЕКУЩАЯ ПОГОДА
-          </h2>
-
-          {weatherLoading || !weather ? (
-            <div className="animate-pulse">
-              <div className="flex items-end justify-between mb-6">
-                <div>
-                  <div className="h-14 w-24 bg-white/20 rounded mb-2"></div>
-                  <div className="h-4 w-32 bg-white/20 rounded"></div>
-                </div>
-                <div className="text-right flex flex-col items-end">
-                  <div className="h-4 w-20 bg-white/20 rounded mb-2"></div>
-                  <div className="h-3 w-16 bg-white/20 rounded"></div>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <>
-              <div className="flex items-end justify-between mb-6">
-                <div>
-                  <div className="text-6xl font-light text-white tracking-tighter drop-shadow-sm">
-                    {weather.temperature_2m > 0 ? '+' : ''}{Math.round(weather.temperature_2m)}°
-                  </div>
-                  <div className="text-white/80 text-sm mt-1 font-medium">
-                    Ощущается как {weather.temperature_2m > 0 ? '+' : ''}{Math.round(weather.temperature_2m - 2)}°
-                  </div>
-                </div>
-                <div className="text-right">
-                  <div className="flex items-center justify-end gap-1 text-white font-semibold drop-shadow-sm">
-                    <Gauge size={16} />
-                    <span>{weather.surface_pressure} мм</span>
-                  </div>
-                  <div className="text-white/70 text-xs mt-1 font-medium">Стабильно</div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex items-center gap-3 bg-black/20 rounded-xl p-3 border border-white/10">
-                  <Wind size={20} className="text-white/80" />
-                  <div>
-                    <div className="text-white font-semibold">{weather.wind_speed_10m} м/с</div>
-                    <div className="text-white/60 text-xs truncate max-w-[80px]">{getWindDirection(weather.wind_direction_10m)}</div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 bg-black/20 rounded-xl p-3 border border-white/10">
-                  <Droplets size={20} className="text-white/80" />
-                  <div>
-                    <div className="text-white font-semibold">68%</div>
-                    <div className="text-white/60 text-xs">Влажность</div>
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
-        </section>
-
-        <section className="bg-white/10 backdrop-blur-md border border-white/20 shadow-lg rounded-2xl p-5 relative">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-semibold text-white/80 flex items-center gap-2 uppercase tracking-wide">
-              <Fish size={18} className="text-white/80" />
-              ПРОГНОЗ КЛЁВА
-            </h2>
+    <div className="min-h-screen w-full bg-teal-950 text-slate-300 animate-fade-in">
+      <div className="relative min-h-screen flex flex-col">
+        <header className="sticky top-0 z-20 border-b border-slate-800/60 bg-slate-950/95 backdrop-blur-xl">
+          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
+            <div className="w-10" />
+            <h1 className="text-lg font-semibold uppercase tracking-[0.28em] text-slate-100">ПРОГНОЗ</h1>
             <button
-              title="Debug scenarios"
-              onClick={() => { setDebugMode(true); setDebugScenario(prev => (prev === null ? 0 : ((prev + 1) % 3) as 0|1|2)); }}
-              className="absolute top-4 right-4 p-1 opacity-20 hover:opacity-80 transition-opacity"
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-800/80 bg-slate-900/80 text-slate-100 transition hover:bg-slate-800/90"
+              aria-label="Open navigation"
             >
-              <Bug size={18} className="text-white/70" />
+              <Menu size={22} />
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 overflow-y-auto px-4 pb-6 pt-6">
+          <div className="mx-auto grid max-w-6xl gap-4">
+            <section className="rounded-xl border border-teal-700/30 bg-teal-900/40 backdrop-blur-md p-6">
+              <div className="flex flex-col gap-6">
+                <div className="flex flex-col gap-4 lg:flex-row">
+                  <div className="flex-1 rounded-3xl border border-teal-700/30 bg-slate-950/40 p-5">
+                    <div className="flex items-center justify-between text-sm text-slate-400 uppercase tracking-[0.35em]">
+                      <span>Легково</span>
+                      <span>5-7 Июня</span>
+                    </div>
+                    <div className="mt-6 flex flex-col gap-3">
+                      <div className="text-6xl font-semibold text-slate-100">+18°</div>
+                      <div className="grid grid-cols-2 gap-3 text-sm text-slate-300">
+                        <div className="flex items-center gap-2 rounded-2xl bg-slate-950/70 p-3">
+                          <Wind size={18} className="text-teal-300" />
+                          <span>Ветер 4 м/с</span>
+                        </div>
+                        <div className="flex items-center gap-2 rounded-2xl bg-slate-950/70 p-3">
+                          <Droplet size={18} className="text-sky-300" />
+                          <span>Влажность 72%</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex-1 rounded-3xl border border-teal-700/30 bg-slate-950/40 p-5">
+                    <div className="flex items-center justify-between text-sm text-slate-400 uppercase tracking-[0.35em]">
+                      <span>Давление</span>
+                      <span className="text-slate-300">1014 мм</span>
+                    </div>
+                    <div className="mt-6 relative h-40 overflow-hidden rounded-3xl bg-slate-900/50">
+                      <svg viewBox="0 0 220 96" className="absolute inset-0 h-full w-full p-2">
+                        <path d="M14 70 C44 60 68 40 98 48 C128 56 152 38 182 46 C198 50 210 44 214 40"
+                          stroke="rgba(148,163,184,0.65)"
+                          strokeWidth="1"
+                          fill="none"
+                          strokeLinecap="round"
+                        />
+                        <circle cx="14" cy="70" r="2" fill="#5eead4" />
+                        <circle cx="98" cy="48" r="2" fill="#5eead4" />
+                        <circle cx="182" cy="46" r="2" fill="#5eead4" />
+                      </svg>
+                      <div className="absolute inset-x-0 bottom-0 px-4 pb-4 text-xs text-slate-400">
+                        <div className="flex justify-between">
+                          <span>00:00</span>
+                          <span>06:00</span>
+                          <span>12:00</span>
+                          <span>18:00</span>
+                          <span>24:00</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="mb-4 text-sm uppercase tracking-[0.35em] text-slate-400">24 Часа</div>
+                  <div className="-mx-3 overflow-x-auto snap-x hide-scrollbar px-3">
+                    <div className="flex gap-3 min-w-max">
+                      {[
+                        { time: '00:00', temp: '+14°', icon: CloudRain },
+                        { time: '03:00', temp: '+13°', icon: CloudRain },
+                        { time: '06:00', temp: '+15°', icon: CloudRain },
+                        { time: '09:00', temp: '+17°', icon: Thermometer },
+                        { time: '12:00', temp: '+18°', icon: Thermometer },
+                        { time: '15:00', temp: '+19°', icon: Thermometer },
+                        { time: '18:00', temp: '+17°', icon: CloudRain },
+                        { time: '21:00', temp: '+16°', icon: CloudRain }
+                      ].map((item) => {
+                        const Icon = item.icon;
+                        return (
+                          <div key={item.time} className="snap-start rounded-3xl border border-teal-700/30 bg-slate-950/50 p-4 text-center min-w-[88px]">
+                            <div className="text-xs uppercase tracking-[0.28em] text-slate-400">{item.time}</div>
+                            <div className="my-3 flex items-center justify-center text-teal-200">
+                              <Icon size={20} />
+                            </div>
+                            <div className="text-base font-semibold text-slate-100">{item.temp}</div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section className="rounded-xl border border-teal-700/30 bg-teal-900/40 backdrop-blur-md p-6">
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.35em] text-slate-400">Матрица</p>
+                  <h2 className="text-xl font-semibold text-slate-100">Прогноз клёва</h2>
+                </div>
+                <div className="inline-flex items-center gap-2 rounded-2xl border border-teal-700/30 bg-slate-950/50 px-3 py-2 text-sm text-slate-300">
+                  <Activity size={16} className="text-teal-300" />
+                  Статус по времени
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <div className="min-w-[28rem] grid grid-cols-[1.6fr_repeat(4,minmax(6rem,1fr))] gap-px rounded-3xl border border-teal-700/30 bg-teal-900/30 text-sm text-slate-300">
+                  <div className="bg-slate-950/60 p-4 font-semibold text-slate-100">Вид</div>
+                  <div className="bg-slate-950/60 p-4 text-center uppercase tracking-[0.35em] text-slate-400">Утро</div>
+                  <div className="bg-slate-950/60 p-4 text-center uppercase tracking-[0.35em] text-slate-400">День</div>
+                  <div className="bg-slate-950/60 p-4 text-center uppercase tracking-[0.35em] text-slate-400">Вечер</div>
+                  <div className="bg-slate-950/60 p-4 text-center uppercase tracking-[0.35em] text-slate-400">Тренд</div>
+
+                  {[
+                    { species: 'Щука', icon: Fish, cells: ['good', 'medium', 'poor'], trend: 'up' },
+                    { species: 'Окунь', icon: Fish, cells: ['medium', 'good', 'medium'], trend: 'right' },
+                    { species: 'Судак', icon: Fish, cells: ['poor', 'medium', 'good'], trend: 'down' }
+                  ].map((row) => (
+                    <div key={row.species} className="contents">
+                      <div className="bg-slate-950/60 p-4 flex items-center gap-3">
+                        <row.icon size={18} className="text-teal-300" />
+                        <span className="font-medium text-slate-100">{row.species}</span>
+                      </div>
+                      {row.cells.map((status, index) => {
+                        const mapping = {
+                          good: { label: 'Хорошо', icon: ArrowUp, color: 'text-emerald-400' },
+                          medium: { label: 'Средне', icon: ArrowRight, color: 'text-amber-400' },
+                          poor: { label: 'Слабо', icon: ArrowDown, color: 'text-rose-400' }
+                        }[status as 'good' | 'medium' | 'poor'];
+                        const CellIcon = mapping.icon;
+                        return (
+                          <div key={`${row.species}-${index}`} className="bg-slate-950/40 p-4 text-center">
+                            <div className={`mx-auto inline-flex items-center gap-2 text-sm font-semibold ${mapping.color}`}>
+                              <CellIcon size={16} />
+                              {mapping.label}
+                            </div>
+                          </div>
+                        );
+                      })}
+                      <div className="bg-slate-950/40 p-4 text-center">
+                        <div className="mx-auto inline-flex items-center gap-2 text-sm font-semibold text-slate-100">
+                          {row.trend === 'up' ? <ArrowUp size={16} className="text-emerald-400" /> : row.trend === 'right' ? <ArrowRight size={16} className="text-amber-400" /> : <ArrowDown size={16} className="text-rose-400" />}
+                          <span>{row.trend === 'up' ? 'Рост' : row.trend === 'right' ? 'Стабильно' : 'Падение'}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            <section className="rounded-xl border border-teal-700/30 bg-teal-900/40 backdrop-blur-md p-6">
+              <div className="flex items-center justify-between gap-4 mb-6">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.35em] text-slate-400">Сводка с водоема</p>
+                  <div className="mt-2 flex items-center gap-2 text-xl font-semibold text-slate-100">
+                    <MessageSquare size={18} className="text-teal-300" />
+                    Сводка с водоема
+                  </div>
+                </div>
+              </div>
+
+              <div className="-mx-3 overflow-x-auto snap-x hide-scrollbar px-3 pb-2">
+                <div className="flex gap-4 min-w-max">
+                  {[
+                    {
+                      author: 'IvanFisher',
+                      time: '2 ч. назад',
+                      text: 'Вчера с утра отличный выход судака на джиг. Глубина 8-10 метров.',
+                      depth: '8-10м',
+                      method: 'Джиг',
+                      fish: 'Судак'
+                    },
+                    {
+                      author: 'Rybak52',
+                      time: '1 ч. назад',
+                      text: 'Много мелкого окуня, стоит плотными стаями на бровке 3-5м.',
+                      depth: '3-5м',
+                      method: 'Джиг',
+                      fish: 'Окунь'
+                    },
+                    {
+                      author: 'Dmitriy',
+                      time: '40 мин. назад',
+                      text: 'Рекомендуют джиг на свалах, судак активен на глубине 9-12м.',
+                      depth: '9-12м',
+                      method: 'Джиг',
+                      fish: 'Судак'
+                    }
+                  ].map((report) => (
+                    <div key={report.author + report.time} className="snap-start min-w-[280px] rounded-3xl border border-teal-800/50 bg-teal-950/50 p-5 shadow-[0_16px_40px_rgba(0,0,0,0.25)]">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-900/70 text-teal-300">
+                          <User size={16} />
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold text-slate-100">{report.author}</p>
+                          <div className="mt-1 flex items-center gap-2 text-xs text-slate-400">
+                            <Clock size={12} />
+                            <span>{report.time}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-5 text-sm leading-relaxed text-slate-300">
+                        {report.text}
+                      </div>
+
+                      <div className="mt-5 border-t border-teal-800/50 pt-4 text-xs text-slate-400">
+                        <div className="grid grid-cols-3 gap-3 text-center">
+                          <div className="rounded-2xl bg-slate-950/60 px-2 py-2">
+                            <div className="text-[10px] uppercase tracking-[0.35em] text-slate-500">Глубина</div>
+                            <div className="mt-1 text-sm text-teal-200">{report.depth}</div>
+                          </div>
+                          <div className="rounded-2xl bg-slate-950/60 px-2 py-2">
+                            <div className="text-[10px] uppercase tracking-[0.35em] text-slate-500">Метод</div>
+                            <div className="mt-1 text-sm text-teal-200">{report.method}</div>
+                          </div>
+                          <div className="rounded-2xl bg-slate-950/60 px-2 py-2">
+                            <div className="text-[10px] uppercase tracking-[0.35em] text-slate-500">Рыба</div>
+                            <div className="mt-1 text-sm text-teal-200">{report.fish}</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          </div>
+        </main>
+
+        {drawerOpen && (
+          <button
+            type="button"
+            className="fixed inset-0 z-30 bg-slate-950/70 backdrop-blur-sm"
+            onClick={() => setDrawerOpen(false)}
+            aria-label="Close drawer overlay"
+          />
+        )}
+
+        <aside
+          className={`fixed inset-y-0 right-0 z-40 w-[88vw] max-w-xs transform border-l border-slate-800/70 bg-slate-950/95 p-6 shadow-2xl transition duration-300 ease-out ${drawerOpen ? 'translate-x-0' : 'translate-x-full'}`}
+          aria-hidden={!drawerOpen}
+        >
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <p className="text-xs uppercase tracking-[0.35em] text-slate-500">Навигация</p>
+              <h2 className="mt-2 text-xl font-semibold text-slate-100">Меню</h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-800/80 bg-slate-900/80 text-slate-100 transition hover:bg-slate-800/90"
+              aria-label="Close navigation"
+            >
+              <X size={22} />
             </button>
           </div>
 
-          {weatherLoading || !biteForecast ? (
-            <div className="animate-pulse h-44 bg-white/20 rounded-xl w-full"></div>
-          ) : (
-            <div className="flex flex-col md:flex-row items-center gap-6">
-              <div className="w-40 h-40 rounded-full flex items-center justify-center" style={{ background: `conic-gradient(#10b981 ${biteForecast.overallScore}%, rgba(255,255,255,0.06) 0)` }}>
-                <div className="w-32 h-32 rounded-full bg-black/60 flex flex-col items-center justify-center">
-                  <div className="text-3xl font-bold text-white">{biteForecast.overallScore}%</div>
-                  <div className="text-xs text-white/70">Итоговый индекс</div>
-                </div>
-              </div>
-
-              <div className="flex-1 w-full">
-                {biteForecast.species.map((s) => (
-                  <div key={s.species} className="mb-3">
-                    <div className="w-full text-left bg-black/20 p-3 rounded-xl flex items-center justify-between border border-white/10">
-                      <div>
-                        <div className="text-sm text-white/90 font-semibold">{s.species}</div>
-                        <div className="text-xs text-white/60">Итог: {s.totalScore}%</div>
-                      </div>
-                      <div className="text-white font-bold">{s.totalScore}%</div>
-                    </div>
-
-                    <div className="mt-2 bg-black/10 rounded-xl p-3 border border-white/5">
-                      <div className="grid grid-cols-1 gap-2">
-                        {s.factors.map((f) => (
-                          <div key={f.name} className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                              <div className={`px-2 py-1 text-xs font-medium rounded ${f.status === 'positive' ? 'bg-emerald-600 text-white' : f.status === 'negative' ? 'bg-rose-600 text-white' : 'bg-slate-700 text-white'}`}>{f.value}</div>
-                              <div className="text-sm text-white/80">
-                                <div className="font-medium">{f.name}</div>
-                                <div className="text-xs text-white/60">{f.reason}</div>
-                              </div>
-                            </div>
-                            <div className="text-sm text-white/70">{f.status === 'positive' ? 'Плюс' : f.status === 'negative' ? 'Минус' : ''}</div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </section>
-
-        <section className="bg-white/10 backdrop-blur-md border border-white/20 shadow-lg rounded-2xl p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <MessageCircle size={18} className="text-white/80" />
-            <h2 className="text-base font-semibold text-white/80 uppercase tracking-wide">Сводка с форумов</h2>
-          </div>
-
-          {reportLoading ? (
-            <div className="space-y-3 animate-pulse">
-              <div className="h-4 bg-white/20 rounded w-3/4"></div>
-              <div className="h-4 bg-white/20 rounded w-1/2"></div>
-              <div className="h-8 bg-white/20 rounded"></div>
-            </div>
-          ) : report ? (
-            <>
-              <p className="text-slate-200/80 italic leading-relaxed">{report.summary || 'Свежая информация отсутствует.'}</p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {report.hot_lures && report.hot_lures.length > 0 ? (
-                  report.hot_lures.map((lure) => (
-                    <span key={lure} className="bg-slate-800/70 text-slate-100 text-xs font-medium px-3 py-1.5 rounded-full border border-white/10">
-                      {lure}
-                    </span>
-                  ))
-                ) : (
-                  <span className="text-slate-400 text-sm">Рабочие приманки не найдены.</span>
-                )}
-              </div>
-            </>
-          ) : (
-            <p className="text-slate-300/70">Не удалось загрузить данные сводки. Продолжаем работу без внешнего парсера.</p>
-          )}
-        </section>
+          <nav className="space-y-3">
+            {navItems.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                onClick={() => setDrawerOpen(false)}
+                className={({ isActive }) =>
+                  `block rounded-3xl px-4 py-4 text-base font-medium transition ${isActive ? 'bg-teal-800 text-teal-100' : 'border border-slate-800/70 text-slate-300 hover:bg-slate-900/80 hover:text-white'}`
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+        </aside>
       </div>
-
-      <div className="fixed bottom-20 left-0 right-0 px-4 z-40">
-        <button
-          onClick={handleQuickCatch}
-          disabled={isCapturing}
-          className="w-full bg-white/20 backdrop-blur-lg border border-white/30 hover:bg-white/30 active:bg-white/10 text-white rounded-[16px] py-4 px-6 shadow-[0_8px_30px_rgba(0,0,0,0.2)] flex items-center justify-center gap-3 transition-all transform active:scale-95 disabled:opacity-70 font-semibold"
-        >
-          {isCapturing ? (
-            <span className="animate-pulse text-lg">Фиксация...</span>
-          ) : (
-            <>
-              <Target size={24} className="text-white" />
-              <span className="text-lg tracking-wide uppercase drop-shadow-sm">Зафиксировать улов</span>
-            </>
-          )}
-        </button>
-      </div>
-
-      {toastMessage && (
-        <div className="fixed bottom-32 left-1/2 z-50 -translate-x-1/2 rounded-full bg-emerald-500/95 px-5 py-3 text-sm font-semibold text-slate-950 shadow-2xl border border-emerald-200">
-          {toastMessage}
-        </div>
-      )}
-
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl">
-            <div className="flex justify-between items-center p-4 border-b border-slate-800">
-              <h3 className="text-lg font-semibold text-white">Изменить локацию</h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white p-1">
-                <X size={20} />
-              </button>
-            </div>
-            <div className="p-4">
-              <form onSubmit={handleSearch}>
-                <div className="relative">
-                  <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-                  <input 
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Например: Легково, Рыбинское"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 pl-10 pr-4 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
-                    autoFocus
-                  />
-                </div>
-                <button 
-                  type="submit"
-                  disabled={isSearching || !searchQuery.trim()}
-                  className="w-full mt-4 bg-blue-600 hover:bg-blue-500 disabled:bg-blue-600/50 text-white font-medium py-3 rounded-xl transition-colors"
-                >
-                  {isSearching ? 'Поиск...' : 'Найти и применить'}
-                </button>
-              </form>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
