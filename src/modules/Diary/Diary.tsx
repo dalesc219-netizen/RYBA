@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { MapPin, Clock, Trash2, Camera } from 'lucide-react';
+import { MapPin, Clock, Trash2, Camera, ArrowLeft } from 'lucide-react';
 import { deleteCatch, getAllCatches, type OfflineCatchRecord } from '../../core/database/localCatchStorage';
+import { useNavigate } from 'react-router-dom';
 
 export function Diary() {
+  const navigate = useNavigate();
   const [catches, setCatches] = useState<OfflineCatchRecord[] | null>(null);
 
   const loadCatches = async () => {
@@ -23,6 +25,16 @@ export function Diary() {
 
   return (
     <div className="flex flex-col h-full bg-slate-950 text-slate-100 p-4 pt-20">
+      <div className="mb-6 inline-flex items-center gap-3 rounded-2xl border border-slate-700/70 bg-slate-900/90 px-3 py-2 text-slate-100 shadow-xl">
+        <button
+          type="button"
+          onClick={() => navigate('/')}
+          className="inline-flex items-center gap-2 rounded-2xl border border-slate-800/70 bg-slate-900/90 px-3 py-2 text-sm font-medium text-slate-100 transition hover:bg-slate-800/90"
+        >
+          <ArrowLeft size={16} />
+          Главная
+        </button>
+      </div>
       <h1 className="text-3xl font-bold mb-6 text-slate-100">Дневник уловов</h1>
       
       <div className="flex-1 overflow-y-auto pb-6 space-y-4">

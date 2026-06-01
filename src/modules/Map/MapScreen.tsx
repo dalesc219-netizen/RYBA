@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Anchor, Church, Trees, Waves, Home, Map as MapIcon, MapPinPlus, Download, Edit3, Eye, Layers, ListOrdered, Image as ImageIcon, Copy } from 'lucide-react';
+import { Anchor, Church, Trees, Waves, Home, Map as MapIcon, MapPinPlus, Download, Edit3, Eye, Layers, ListOrdered, Image as ImageIcon, Copy, ArrowLeft } from 'lucide-react';
 import type { LeafletEvent, Marker } from 'leaflet';
 import { historicalPoints } from '../../data/mapData';
 import type { Category, Point } from '../../data/mapData';
@@ -10,6 +10,7 @@ import { WeatherWidget } from '../../components/WeatherWidget';
 import { FilterPanel } from '../../components/FilterPanel';
 import { RouteInfo } from '../../components/RouteInfo';
 import { MainMap } from '../../components/MainMap';
+import { useNavigate } from 'react-router-dom';
 
 const categoriesInfo: Record<Category, { label: string, icon: React.ReactNode, color: string }> = {
   church: { label: 'Затопленные объекты', icon: <Church size={24} color="#a855f7" />, color: 'purple' },
@@ -198,6 +199,8 @@ export function MapScreen() {
     return null;
   }, [targetPoint, userLocation]);
 
+  const navigate = useNavigate();
+
   // Calibration Helpers
   const updateBounds = (index: 0 | 1, coordIndex: 0 | 1, amount: number) => {
     setRasterBounds(prev => {
@@ -219,6 +222,16 @@ export function MapScreen() {
 
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-slate-900 font-sans text-slate-800">
+      <div className="absolute top-4 left-4 z-[1100] rounded-2xl border border-slate-700/60 bg-slate-950/95 backdrop-blur-md px-3 py-2 shadow-xl">
+        <button
+          type="button"
+          onClick={() => navigate('/')}
+          className="inline-flex items-center gap-2 rounded-2xl border border-slate-800/70 bg-slate-900/90 px-3 py-2 text-sm font-medium text-slate-100 transition hover:bg-slate-800/90"
+        >
+          <ArrowLeft size={16} />
+          Главная
+        </button>
+      </div>
       <WeatherWidget />
       
       <RouteInfo 

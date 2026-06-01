@@ -1,117 +1,64 @@
-﻿import { useState } from 'react';
-import { Menu, X, ArrowUp, ArrowRight, ArrowDown, Fish, Activity, Wind, Droplet, CloudRain, Thermometer, MessageSquare, User, Clock } from 'lucide-react';
-import { NavLink } from 'react-router-dom';
-
-const navItems = [
-  { to: '/', label: 'Прогноз' },
-  { to: '/map', label: 'Карта (Лоция)' },
-  { to: '/diary', label: 'Дневник' }
-];
-
-export function Dashboard() {
-  const [drawerOpen, setDrawerOpen] = useState(false);
-
-  return (
-    <div className="min-h-screen w-full bg-teal-950 text-slate-300 animate-fade-in">
-      <div className="relative min-h-screen flex flex-col">
-        <header className="sticky top-0 z-20 border-b border-slate-800/60 bg-slate-950/95 backdrop-blur-xl">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-            <div className="w-10" />
-            <h1 className="text-lg font-semibold uppercase tracking-[0.28em] text-slate-100">ПРОГНОЗ</h1>
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-800/80 bg-slate-900/80 text-slate-100 transition hover:bg-slate-800/90"
-              aria-label="Open navigation"
-            >
-              <Menu size={22} />
-            </button>
-          </div>
-        </header>
-
-        <main className="flex-1 overflow-y-auto px-4 pb-6 pt-6">
-          <div className="mx-auto grid max-w-6xl gap-4">
-            <section className="rounded-xl border border-teal-700/30 bg-teal-900/40 backdrop-blur-md p-6">
-              <div className="flex flex-col gap-6">
-                <div className="flex flex-col gap-4 lg:flex-row">
-                  <div className="flex-1 rounded-3xl border border-teal-700/30 bg-slate-950/40 p-5">
-                    <div className="flex items-center justify-between text-sm text-slate-400 uppercase tracking-[0.35em]">
-                      <span>Легково</span>
-                      <span>5-7 Июня</span>
-                    </div>
-                    <div className="mt-6 flex flex-col gap-3">
-                      <div className="text-6xl font-semibold text-slate-100">+18°</div>
-                      <div className="grid grid-cols-2 gap-3 text-sm text-slate-300">
-                        <div className="flex items-center gap-2 rounded-2xl bg-slate-950/70 p-3">
-                          <Wind size={18} className="text-teal-300" />
-                          <span>Ветер 4 м/с</span>
-                        </div>
-                        <div className="flex items-center gap-2 rounded-2xl bg-slate-950/70 p-3">
-                          <Droplet size={18} className="text-sky-300" />
-                          <span>Влажность 72%</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex-1 rounded-3xl border border-teal-700/30 bg-slate-950/40 p-5">
-                    <div className="flex items-center justify-between text-sm text-slate-400 uppercase tracking-[0.35em]">
-                      <span>Давление</span>
-                      <span className="text-slate-300">1014 мм</span>
-                    </div>
-                    <div className="mt-6 relative h-40 overflow-hidden rounded-3xl bg-slate-900/50">
-                      <svg viewBox="0 0 220 96" className="absolute inset-0 h-full w-full p-2">
-                        <path d="M14 70 C44 60 68 40 98 48 C128 56 152 38 182 46 C198 50 210 44 214 40"
-                          stroke="rgba(148,163,184,0.65)"
-                          strokeWidth="1"
-                          fill="none"
-                          strokeLinecap="round"
-                        />
-                        <circle cx="14" cy="70" r="2" fill="#5eead4" />
-                        <circle cx="98" cy="48" r="2" fill="#5eead4" />
-                        <circle cx="182" cy="46" r="2" fill="#5eead4" />
-                      </svg>
-                      <div className="absolute inset-x-0 bottom-0 px-4 pb-4 text-xs text-slate-400">
-                        <div className="flex justify-between">
-                          <span>00:00</span>
-                          <span>06:00</span>
-                          <span>12:00</span>
-                          <span>18:00</span>
-                          <span>24:00</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
+<section className="rounded-xl border border-teal-700/30 bg-teal-900/40 backdrop-blur-md p-6">
+              <div className="flex items-center justify-between mb-6">
                 <div>
-                  <div className="mb-4 text-sm uppercase tracking-[0.35em] text-slate-400">24 Часа</div>
-                  <div className="-mx-3 overflow-x-auto snap-x hide-scrollbar px-3">
-                    <div className="flex gap-3 min-w-max">
-                      {[
-                        { time: '00:00', temp: '+14°', icon: CloudRain },
-                        { time: '03:00', temp: '+13°', icon: CloudRain },
-                        { time: '06:00', temp: '+15°', icon: CloudRain },
-                        { time: '09:00', temp: '+17°', icon: Thermometer },
-                        { time: '12:00', temp: '+18°', icon: Thermometer },
-                        { time: '15:00', temp: '+19°', icon: Thermometer },
-                        { time: '18:00', temp: '+17°', icon: CloudRain },
-                        { time: '21:00', temp: '+16°', icon: CloudRain }
-                      ].map((item) => {
-                        const Icon = item.icon;
+                  <p className="text-xs uppercase tracking-[0.35em] text-slate-400">Матрица</p>
+                  <h2 className="text-xl font-semibold text-slate-100">Прогноз клёва</h2>
+                </div>
+                <div className="inline-flex items-center gap-2 rounded-2xl border border-teal-700/30 bg-slate-950/50 px-3 py-2 text-sm text-slate-300">
+                  <Activity size={16} className="text-teal-300" />
+                  Статус по времени
+                </div>
+              </div>
+
+              <div className="w-full overflow-x-auto pb-4">
+                <table className="w-full min-w-[500px] text-sm text-left border-separate border-spacing-px rounded-3xl border border-teal-700/30 bg-teal-900/30 text-slate-300 overflow-hidden">
+                  <thead>
+                    <tr>
+                      <th className="bg-slate-950/60 p-4 font-semibold text-slate-100 whitespace-nowrap">Вид</th>
+                      <th className="bg-slate-950/60 p-4 text-center uppercase tracking-[0.35em] text-slate-400 whitespace-nowrap font-normal">Утро</th>
+                      <th className="bg-slate-950/60 p-4 text-center uppercase tracking-[0.35em] text-slate-400 whitespace-nowrap font-normal">День</th>
+                      <th className="bg-slate-950/60 p-4 text-center uppercase tracking-[0.35em] text-slate-400 whitespace-nowrap font-normal">Вечер</th>
+                      <th className="bg-slate-950/60 p-4 text-center uppercase tracking-[0.35em] text-slate-400 whitespace-nowrap font-normal">Тренд</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                  {
+[
+                     { species: 'Щука', icon: Fish, cells: ['good', 'medium', 'poor'], trend: 'up' },
+                     { species: 'Окунь', icon: Fish, cells: ['medium', 'good', 'medium'], trend: 'right' },
+                     { species: 'Судак', icon: Fish, cells: ['poor', 'medium', 'good'], trend: 'down' }
+                  ].map((row) => (
+                    <tr key={row.species}>
+                      <td className="bg-slate-950/60 p-4 flex items-center gap-3 whitespace-nowrap">
+                        <row.icon size={18} className="text-teal-300" />
+                        <span className="font-medium text-slate-100">{row.species}</span>
+                      </td>
+                      {row.cells.map((status, index) => {
+                        const mapping = {
+                          good: { label: 'Хорошо', icon: ArrowUp, color: 'text-emerald-400' },
+                          medium: { label: 'Средне', icon: ArrowRight, color: 'text-amber-400' },
+                          poor: { label: 'Слабо', icon: ArrowDown, color: 'text-rose-400' }
+                        }[status as 'good' | 'medium' | 'poor'];
+                        const CellIcon = mapping.icon;
                         return (
-                          <div key={item.time} className="snap-start rounded-3xl border border-teal-700/30 bg-slate-950/50 p-4 text-center min-w-[88px]">
-                            <div className="text-xs uppercase tracking-[0.28em] text-slate-400">{item.time}</div>
-                            <div className="my-3 flex items-center justify-center text-teal-200">
-                              <Icon size={20} />
+                          <td key={`${row.species}-${index}`} className="bg-slate-950/40 p-4 text-center whitespace-nowrap">
+                            <div className={`mx-auto inline-flex items-center gap-2 text-sm font-semibold ${mapping.color}`}>
+                              <CellIcon size= {16} />
+                              {mapping.label}
                             </div>
-                            <div className="text-base font-semibold text-slate-100">{item.temp}</div>
-                          </div>
+                          </td>
                         );
                       })}
-                    </div>
-                  </div>
-                </div>
+                      <td className="bg-slate-950/40 p-4 text-center whitespace-nowrap">
+                        <div className="mx-auto inline-flex items-center gap-2 text-sm font-semibold text-slate-100">
+                          {row.trend === 'up' ? <ArrowUp size= {16} className="text-emerald-400" /> : row.trend === 'right' ? <ArrowRight size= {16} className="text-amber-400" /> : <ArrowDown size= {16} className="text-rose-400" />}
+                          <span>{row.trend === 'up' ? 'Рост' : row.trend === 'right' ? 'Стабильно' : 'Падение'}</span>
+                        </div>
+                      </td>
+                    </tr>
+                  )) }
+                  </tbody>
+                </table>
               </div>
             </section>
 
@@ -127,24 +74,29 @@ export function Dashboard() {
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
-                <div className="min-w-[28rem] grid grid-cols-[1.6fr_repeat(4,minmax(6rem,1fr))] gap-px rounded-3xl border border-teal-700/30 bg-teal-900/30 text-sm text-slate-300">
+              <div className="w-full overflow-x-auto pb-4">
+                <table className="w-full min-w-[500px] text-sm text-left border-separate border-spacing-px rounded-3xl border border-teal-700/30 bg-teal-900/30 text-slate-300 overflow-hidden">
+                  <thead>
+                    <tr>
                   <div className="bg-slate-950/60 p-4 font-semibold text-slate-100">Вид</div>
-                  <div className="bg-slate-950/60 p-4 text-center uppercase tracking-[0.35em] text-slate-400">Утро</div>
-                  <div className="bg-slate-950/60 p-4 text-center uppercase tracking-[0.35em] text-slate-400">День</div>
-                  <div className="bg-slate-950/60 p-4 text-center uppercase tracking-[0.35em] text-slate-400">Вечер</div>
-                  <div className="bg-slate-950/60 p-4 text-center uppercase tracking-[0.35em] text-slate-400">Тренд</div>
+                  <th className="bg-slate-950/60 p-4 text-center uppercase tracking-[0.35em] text-slate-400 whitespace-nowrap font-normal">Утро</th>
+                  <th className="bg-slate-950/60 p-4 text-center uppercase tracking-[0.35em] text-slate-400 whitespace-nowrap font-normal">День</th>
+                  <th className="bg-slate-950/60 p-4 text-center uppercase tracking-[0.35em] text-slate-400 whitespace-nowrap font-normal">Вечер</th>
+                  <th className="bg-slate-950/60 p-4 text-center uppercase tracking-[0.35em] text-slate-400 whitespace-nowrap font-normal">Тренд</th>
+                    </tr>
+                  </thead>
+                  <tbody>
 
                   {[
                     { species: 'Щука', icon: Fish, cells: ['good', 'medium', 'poor'], trend: 'up' },
                     { species: 'Окунь', icon: Fish, cells: ['medium', 'good', 'medium'], trend: 'right' },
                     { species: 'Судак', icon: Fish, cells: ['poor', 'medium', 'good'], trend: 'down' }
                   ].map((row) => (
-                    <div key={row.species} className="contents">
-                      <div className="bg-slate-950/60 p-4 flex items-center gap-3">
+                    <tr key={row.species}>
+                      <td className="bg-slate-950/60 p-4 flex items-center gap-3 whitespace-nowrap">
                         <row.icon size={18} className="text-teal-300" />
                         <span className="font-medium text-slate-100">{row.species}</span>
-                      </div>
+                      </td>
                       {row.cells.map((status, index) => {
                         const mapping = {
                           good: { label: 'Хорошо', icon: ArrowUp, color: 'text-emerald-400' },
@@ -153,23 +105,24 @@ export function Dashboard() {
                         }[status as 'good' | 'medium' | 'poor'];
                         const CellIcon = mapping.icon;
                         return (
-                          <div key={`${row.species}-${index}`} className="bg-slate-950/40 p-4 text-center">
+                          <td key={`${row.species}-${index}`} className="bg-slate-950/40 p-4 text-center whitespace-nowrap">
                             <div className={`mx-auto inline-flex items-center gap-2 text-sm font-semibold ${mapping.color}`}>
                               <CellIcon size={16} />
                               {mapping.label}
                             </div>
-                          </div>
+                          </td>
                         );
                       })}
-                      <div className="bg-slate-950/40 p-4 text-center">
+                      <td className="bg-slate-950/40 p-4 text-center whitespace-nowrap">
                         <div className="mx-auto inline-flex items-center gap-2 text-sm font-semibold text-slate-100">
                           {row.trend === 'up' ? <ArrowUp size={16} className="text-emerald-400" /> : row.trend === 'right' ? <ArrowRight size={16} className="text-amber-400" /> : <ArrowDown size={16} className="text-rose-400" />}
                           <span>{row.trend === 'up' ? 'Рост' : row.trend === 'right' ? 'Стабильно' : 'Падение'}</span>
                         </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                      </td>
+                    </tr>
+                ))}
+                  </tbody>
+                </table>
               </div>
             </section>
 
@@ -184,8 +137,8 @@ export function Dashboard() {
                 </div>
               </div>
 
-              <div className="-mx-3 overflow-x-auto snap-x hide-scrollbar px-3 pb-2">
-                <div className="flex gap-4 min-w-max">
+              <div className="-mx-3 overflow-x-auto flex-nowrap snap-x hide-scrollbar px-3 pb-2">
+                <div className="flex gap-4">
                   {[
                     {
                       author: 'IvanFisher',
@@ -212,7 +165,7 @@ export function Dashboard() {
                       fish: 'Судак'
                     }
                   ].map((report) => (
-                    <div key={report.author + report.time} className="snap-start min-w-[280px] rounded-3xl border border-teal-800/50 bg-teal-950/50 p-5 transition-colors duration-200 hover:bg-teal-800/30 hover:border-teal-500/50">
+                    <div key={report.author + report.time} className="snap-start min-w-[85vw] sm:min-w-[300px] flex-shrink-0 rounded-3xl border border-teal-800/50 bg-teal-950/50 p-5 transition-colors duration-200 hover:bg-teal-800/30 hover:border-teal-500/50">
                       <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-900/70 text-teal-300">
                           <User size={16} />
