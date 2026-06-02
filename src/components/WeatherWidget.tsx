@@ -37,14 +37,14 @@ export function WeatherWidget({ className }: Props) {
   }, []);
 
   const defaultClasses = className || "absolute top-24 left-4 z-[1000] w-72";
-  const containerClasses = `bg-slate-900/90 backdrop-blur-md p-4 rounded-2xl shadow-2xl pointer-events-auto border border-slate-700/50 text-slate-100 ${defaultClasses}`;
-  const loadingClasses = `bg-slate-800/90 backdrop-blur-md p-4 rounded-xl shadow-2xl pointer-events-auto border border-slate-700 flex items-center justify-center h-36 ${defaultClasses}`;
-  const errorClasses = `bg-slate-800/90 backdrop-blur-md p-4 rounded-xl shadow-2xl pointer-events-auto border border-rose-500/50 flex items-center justify-center h-36 ${defaultClasses}`;
+  const containerClasses = `bg-teal-900/90 backdrop-blur-md p-4 rounded-2xl shadow-2xl pointer-events-auto border border-teal-700/50 text-teal-50 ${defaultClasses}`;
+  const loadingClasses = `bg-teal-800/90 backdrop-blur-md p-4 rounded-xl shadow-2xl pointer-events-auto border border-teal-700 flex items-center justify-center h-36 ${defaultClasses}`;
+  const errorClasses = `bg-teal-800/90 backdrop-blur-md p-4 rounded-xl shadow-2xl pointer-events-auto border border-rose-500/50 flex items-center justify-center h-36 ${defaultClasses}`;
 
   if (loading) {
     return (
       <div className={loadingClasses}>
-        <div className="text-sm font-semibold text-slate-300 animate-pulse">Загрузка данных...</div>
+        <div className="text-sm font-semibold text-teal-100 animate-pulse">Загрузка данных...</div>
       </div>
     );
   }
@@ -76,7 +76,7 @@ export function WeatherWidget({ className }: Props) {
   return (
     <div className={containerClasses}>
       <div className="flex justify-between items-center mb-4">
-        <h3 className="font-bold text-slate-300 text-xs uppercase tracking-widest">Акватория Рыбинки</h3>
+        <h3 className="font-bold text-teal-100 text-xs uppercase tracking-widest">Акватория Рыбинки</h3>
       </div>
       
       <div className="flex justify-between items-center mb-5">
@@ -86,7 +86,7 @@ export function WeatherWidget({ className }: Props) {
         </div>
         <div className="flex flex-col items-center">
           <Wind size={20} className={isStorm ? "text-rose-500 mb-1 animate-pulse" : "text-blue-400 mb-1"} />
-          <span className={`text-xl font-bold ${isStorm ? 'text-rose-500' : ''}`}>{wind} <span className="text-xs font-normal text-slate-400">м/с</span></span>
+          <span className={`text-xl font-bold ${isStorm ? 'text-rose-500' : ''}`}>{wind} <span className="text-xs font-normal text-teal-400">м/с</span></span>
         </div>
         <div className="flex flex-col items-center">
           <Gauge size={20} className="text-purple-400 mb-1" />
@@ -94,10 +94,10 @@ export function WeatherWidget({ className }: Props) {
         </div>
       </div>
 
-      <div className="flex items-center gap-4 bg-slate-800/50 rounded-xl p-3 border border-slate-700/50">
+      <div className="flex items-center gap-4 bg-teal-800/50 rounded-xl p-3 border border-teal-700/50">
         <div className="relative w-14 h-14 flex items-center justify-center flex-shrink-0">
           <svg className="transform -rotate-90 w-14 h-14">
-            <circle cx="28" cy="28" r={radius} stroke="currentColor" strokeWidth="4" fill="transparent" className="text-slate-700" />
+            <circle cx="28" cy="28" r={radius} stroke="currentColor" strokeWidth="4" fill="transparent" className="text-teal-700" />
             <circle 
               cx="28" cy="28" r={radius} 
               stroke="currentColor" strokeWidth="4" fill="transparent" 
@@ -112,8 +112,8 @@ export function WeatherWidget({ className }: Props) {
           </div>
         </div>
         <div className="flex flex-col">
-          <span className="text-[10px] text-slate-400 uppercase font-semibold tracking-wider mb-1">Прогноз</span>
-          <span className={`text-xs font-bold leading-tight ${isStorm ? 'text-rose-500' : 'text-slate-200'}`}>
+          <span className="text-[10px] text-teal-400 uppercase font-semibold tracking-wider mb-1">Прогноз</span>
+          <span className={`text-xs font-bold leading-tight ${isStorm ? 'text-rose-500' : 'text-teal-50'}`}>
             {status}
           </span>
         </div>

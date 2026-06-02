@@ -221,12 +221,12 @@ export function MapScreen() {
   };
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-slate-900 font-sans text-slate-800">
-      <div className="absolute top-4 left-4 z-[1100] rounded-2xl border border-slate-700/60 bg-slate-950/95 backdrop-blur-md px-3 py-2 shadow-xl">
+    <div className="relative w-screen h-screen overflow-hidden bg-teal-900 font-sans text-teal-800">
+      <div className="absolute top-4 left-4 z-[1100] rounded-2xl border border-teal-700/60 bg-teal-950/95 backdrop-blur-md px-3 py-2 shadow-xl">
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="inline-flex items-center gap-2 rounded-2xl border border-slate-800/70 bg-slate-900/90 px-3 py-2 text-sm font-medium text-slate-100 transition hover:bg-slate-800/90"
+          className="inline-flex items-center gap-2 rounded-2xl border border-teal-800/70 bg-teal-900/90 px-3 py-2 text-sm font-medium text-teal-50 transition hover:bg-teal-800/90"
         >
           <ArrowLeft size={16} />
           Главная
@@ -249,9 +249,9 @@ export function MapScreen() {
       />
 
       {/* Inspector Panel */}
-      <div className="absolute top-6 left-1/2 -translate-x-1/2 z-[1000] bg-slate-800/90 backdrop-blur-md p-3 rounded-2xl shadow-2xl border border-slate-600 flex items-center gap-4">
+      <div className="absolute top-6 left-1/2 -translate-x-1/2 z-[1000] bg-teal-800/90 backdrop-blur-md p-3 rounded-2xl shadow-2xl border border-teal-600 flex items-center gap-4">
         <div className="flex items-center gap-2">
-          <Edit3 size={18} className={isEditMode ? "text-amber-400" : "text-slate-400"} />
+          <Edit3 size={18} className={isEditMode ? "text-amber-400" : "text-teal-400"} />
           <label className="text-white text-sm font-semibold flex items-center gap-2 cursor-pointer">
             Инспектор
             <input 
@@ -262,9 +262,9 @@ export function MapScreen() {
             />
           </label>
         </div>
-        <div className="w-px h-6 bg-slate-600"></div>
+        <div className="w-px h-6 bg-teal-600"></div>
         <div className="flex items-center gap-2">
-          <Eye size={18} className="text-slate-400" />
+          <Eye size={18} className="text-teal-400" />
           <input 
             type="range" 
             min="0.2" max="1" step="0.1" 
@@ -274,7 +274,7 @@ export function MapScreen() {
             title="Прозрачность маркеров"
           />
         </div>
-        <div className="w-px h-6 bg-slate-600"></div>
+        <div className="w-px h-6 bg-teal-600"></div>
         <button 
           onClick={exportEdits}
           className="flex items-center gap-2 text-sm bg-indigo-500/90 hover:bg-indigo-400 text-white font-bold py-1.5 px-3 rounded-xl transition-all"
@@ -284,7 +284,7 @@ export function MapScreen() {
       </div>
 
       {/* Verification & Raster Control Panel */}
-      <div className="absolute top-24 right-4 z-[1000] bg-slate-800/90 backdrop-blur-md p-4 rounded-2xl shadow-2xl border border-slate-600 flex flex-col gap-4 w-80 max-h-[80vh] overflow-y-auto">
+      <div className="absolute top-24 right-4 z-[1000] bg-teal-800/90 backdrop-blur-md p-4 rounded-2xl shadow-2xl border border-teal-600 flex flex-col gap-4 w-80 max-h-[80vh] overflow-y-auto">
         <h3 className="text-white text-sm font-bold uppercase tracking-wider flex items-center gap-2">
           <Layers size={18} className="text-indigo-400" />
           Верификация
@@ -292,7 +292,7 @@ export function MapScreen() {
         
         <div className="flex flex-col gap-3">
           {/* Historical Map Block */}
-          <label className="flex items-center justify-between text-slate-200 text-sm cursor-pointer">
+          <label className="flex items-center justify-between text-teal-50 text-sm cursor-pointer">
             <span className="flex items-center gap-2"><ImageIcon size={16} className="text-blue-400" /> Исторический растр</span>
             <input 
               type="checkbox" 
@@ -305,7 +305,7 @@ export function MapScreen() {
           {showHistoricalRaster && (
             <div className="flex flex-col gap-3 pl-6">
               <div className="flex items-center gap-2">
-                <Eye size={14} className="text-slate-400" />
+                <Eye size={14} className="text-teal-400" />
                 <input 
                   type="range" 
                   min="0" max="1" step="0.1" 
@@ -314,46 +314,46 @@ export function MapScreen() {
                   className="w-full accent-blue-500 cursor-pointer"
                   title="Прозрачность растра"
                 />
-                <span className="text-xs text-slate-400 w-6">{Math.round(rasterOpacity * 100)}%</span>
+                <span className="text-xs text-teal-400 w-6">{Math.round(rasterOpacity * 100)}%</span>
               </div>
               
               {/* Calibration UI */}
-              <div className="bg-slate-900/50 p-3 rounded-xl border border-slate-700 flex flex-col gap-2">
-                <h4 className="text-xs text-slate-300 font-bold uppercase mb-1">Калибровка растра</h4>
+              <div className="bg-teal-900/50 p-3 rounded-xl border border-teal-700 flex flex-col gap-2">
+                <h4 className="text-xs text-teal-100 font-bold uppercase mb-1">Калибровка растра</h4>
                 
                 <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-400 w-16">North (N)</span>
+                  <span className="text-teal-400 w-16">North (N)</span>
                   <div className="flex gap-1">
-                    <button onClick={() => updateBounds(1, 0, -0.001)} className="bg-slate-700 hover:bg-slate-600 text-white px-2 py-1 rounded">-</button>
-                    <span className="text-slate-300 w-16 text-center font-mono">{rasterBounds[1][0].toFixed(4)}</span>
-                    <button onClick={() => updateBounds(1, 0, 0.001)} className="bg-slate-700 hover:bg-slate-600 text-white px-2 py-1 rounded">+</button>
+                    <button onClick={() => updateBounds(1, 0, -0.001)} className="bg-teal-700 hover:bg-teal-600 text-white px-2 py-1 rounded">-</button>
+                    <span className="text-teal-100 w-16 text-center font-mono">{rasterBounds[1][0].toFixed(4)}</span>
+                    <button onClick={() => updateBounds(1, 0, 0.001)} className="bg-teal-700 hover:bg-teal-600 text-white px-2 py-1 rounded">+</button>
                   </div>
                 </div>
                 
                 <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-400 w-16">South (S)</span>
+                  <span className="text-teal-400 w-16">South (S)</span>
                   <div className="flex gap-1">
-                    <button onClick={() => updateBounds(0, 0, -0.001)} className="bg-slate-700 hover:bg-slate-600 text-white px-2 py-1 rounded">-</button>
-                    <span className="text-slate-300 w-16 text-center font-mono">{rasterBounds[0][0].toFixed(4)}</span>
-                    <button onClick={() => updateBounds(0, 0, 0.001)} className="bg-slate-700 hover:bg-slate-600 text-white px-2 py-1 rounded">+</button>
+                    <button onClick={() => updateBounds(0, 0, -0.001)} className="bg-teal-700 hover:bg-teal-600 text-white px-2 py-1 rounded">-</button>
+                    <span className="text-teal-100 w-16 text-center font-mono">{rasterBounds[0][0].toFixed(4)}</span>
+                    <button onClick={() => updateBounds(0, 0, 0.001)} className="bg-teal-700 hover:bg-teal-600 text-white px-2 py-1 rounded">+</button>
                   </div>
                 </div>
 
                 <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-400 w-16">East (E)</span>
+                  <span className="text-teal-400 w-16">East (E)</span>
                   <div className="flex gap-1">
-                    <button onClick={() => updateBounds(1, 1, -0.001)} className="bg-slate-700 hover:bg-slate-600 text-white px-2 py-1 rounded">-</button>
-                    <span className="text-slate-300 w-16 text-center font-mono">{rasterBounds[1][1].toFixed(4)}</span>
-                    <button onClick={() => updateBounds(1, 1, 0.001)} className="bg-slate-700 hover:bg-slate-600 text-white px-2 py-1 rounded">+</button>
+                    <button onClick={() => updateBounds(1, 1, -0.001)} className="bg-teal-700 hover:bg-teal-600 text-white px-2 py-1 rounded">-</button>
+                    <span className="text-teal-100 w-16 text-center font-mono">{rasterBounds[1][1].toFixed(4)}</span>
+                    <button onClick={() => updateBounds(1, 1, 0.001)} className="bg-teal-700 hover:bg-teal-600 text-white px-2 py-1 rounded">+</button>
                   </div>
                 </div>
 
                 <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-400 w-16">West (W)</span>
+                  <span className="text-teal-400 w-16">West (W)</span>
                   <div className="flex gap-1">
-                    <button onClick={() => updateBounds(0, 1, -0.001)} className="bg-slate-700 hover:bg-slate-600 text-white px-2 py-1 rounded">-</button>
-                    <span className="text-slate-300 w-16 text-center font-mono">{rasterBounds[0][1].toFixed(4)}</span>
-                    <button onClick={() => updateBounds(0, 1, 0.001)} className="bg-slate-700 hover:bg-slate-600 text-white px-2 py-1 rounded">+</button>
+                    <button onClick={() => updateBounds(0, 1, -0.001)} className="bg-teal-700 hover:bg-teal-600 text-white px-2 py-1 rounded">-</button>
+                    <span className="text-teal-100 w-16 text-center font-mono">{rasterBounds[0][1].toFixed(4)}</span>
+                    <button onClick={() => updateBounds(0, 1, 0.001)} className="bg-teal-700 hover:bg-teal-600 text-white px-2 py-1 rounded">+</button>
                   </div>
                 </div>
 
@@ -367,10 +367,10 @@ export function MapScreen() {
             </div>
           )}
 
-          <div className="w-full h-px bg-slate-700 my-1"></div>
+          <div className="w-full h-px bg-teal-700 my-1"></div>
 
           {/* Depth Map Layer Block */}
-          <label className="flex items-center justify-between text-slate-200 text-sm cursor-pointer">
+          <label className="flex items-center justify-between text-teal-50 text-sm cursor-pointer">
             <span className="flex items-center gap-2"><MapIcon size={16} className="text-cyan-400" /> Карта глубин (Лоция)</span>
             <input 
               type="checkbox" 
@@ -382,7 +382,7 @@ export function MapScreen() {
 
           {showDepthMap && (
             <div className="flex items-center gap-2 pl-6">
-              <Eye size={14} className="text-slate-400" />
+              <Eye size={14} className="text-teal-400" />
               <input 
                 type="range" 
                 min="0" max="1" step="0.1" 
@@ -391,14 +391,14 @@ export function MapScreen() {
                 className="w-full accent-cyan-500 cursor-pointer"
                 title="Прозрачность лоции"
               />
-              <span className="text-xs text-slate-400 w-6">{Math.round(depthOpacity * 100)}%</span>
+              <span className="text-xs text-teal-400 w-6">{Math.round(depthOpacity * 100)}%</span>
             </div>
           )}
 
-          <div className="w-full h-px bg-slate-700 my-1"></div>
+          <div className="w-full h-px bg-teal-700 my-1"></div>
 
           {/* Verification Layer Block */}
-          <label className="flex items-center justify-between text-slate-200 text-sm cursor-pointer">
+          <label className="flex items-center justify-between text-teal-50 text-sm cursor-pointer">
             <span className="flex items-center gap-2"><ListOrdered size={16} className="text-yellow-400" /> Сквозная нумерация</span>
             <input 
               type="checkbox" 
@@ -413,7 +413,7 @@ export function MapScreen() {
       <div className="absolute bottom-8 left-6 z-[1000]">
         <button 
           onClick={handleSaveCustomPoint}
-          className="flex items-center gap-2 bg-amber-500/90 hover:bg-amber-400 backdrop-blur-md text-slate-900 font-bold py-3 px-5 rounded-2xl shadow-2xl transition-all border border-amber-400/50 hover:scale-105"
+          className="flex items-center gap-2 bg-amber-500/90 hover:bg-amber-400 backdrop-blur-md text-teal-900 font-bold py-3 px-5 rounded-2xl shadow-2xl transition-all border border-amber-400/50 hover:scale-105"
         >
           <MapPinPlus size={22} /> Сохранить точку
         </button>

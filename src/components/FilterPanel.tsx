@@ -19,7 +19,7 @@ export function FilterPanel({ categoriesInfo, activeCategories, nearestMode, onT
           className={`flex-shrink-0 flex items-center gap-2 px-4 py-3 rounded-2xl shadow-lg font-semibold text-sm transition-all backdrop-blur-md border ${
             nearestMode 
             ? 'bg-blue-600/90 text-white border-blue-500' 
-            : 'bg-slate-900/80 text-slate-200 border-slate-700/50 hover:bg-slate-800'
+            : 'bg-teal-900/80 text-teal-50 border-teal-700/50 hover:bg-teal-800'
           }`}
         >
           <Navigation size={18} /> Ближайшие
@@ -34,8 +34,8 @@ export function FilterPanel({ categoriesInfo, activeCategories, nearestMode, onT
               onClick={() => onToggleCategory(cat)}
               className={`flex-shrink-0 flex items-center gap-2 px-4 py-3 rounded-2xl shadow-lg font-semibold text-sm transition-all backdrop-blur-md border ${
                 isActive 
-                ? 'bg-slate-100 text-slate-900 border-slate-300' 
-                : 'bg-slate-900/80 text-slate-300 border-slate-700/50 hover:bg-slate-800'
+                ? 'bg-teal-50 text-teal-900 border-teal-100' 
+                : 'bg-teal-900/80 text-teal-100 border-teal-700/50 hover:bg-teal-800'
               }`}
             >
               {isActive ? <Crosshair size={16} /> : null}

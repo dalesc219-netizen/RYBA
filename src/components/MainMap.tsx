@@ -77,7 +77,7 @@ export function MainMap({
     const isVerified = isCustom && (point as CustomPoint).verified;
     
     // In edit mode, emphasize verified vs raw with background colors
-    let bgClass = 'bg-slate-800/90 border-slate-600/50';
+    let bgClass = 'bg-teal-800/90 border-teal-600/50';
     if (isEditMode) {
       if (isVerified) {
         bgClass = 'bg-green-800/90 border-green-500 shadow-[0_0_10px_rgba(34,197,94,0.5)]'; // Verified
@@ -85,7 +85,7 @@ export function MainMap({
         bgClass = 'bg-red-900/90 border-red-500 shadow-[0_0_10px_rgba(239,68,68,0.5)]'; // Raw
       }
     } else if (isCustom) {
-      bgClass = 'bg-slate-800/90 border-amber-500/50';
+      bgClass = 'bg-teal-800/90 border-amber-500/50';
     }
 
     const iconContent = isCustom 
@@ -146,7 +146,7 @@ export function MainMap({
               >
                 <Popup className="custom-popup">
                   <div className="flex flex-col gap-2 p-1 min-w-[160px]">
-                    <strong className="text-lg text-slate-800 leading-tight">{gcp.name}</strong>
+                    <strong className="text-lg text-teal-800 leading-tight">{gcp.name}</strong>
                     <span className="text-xs text-red-600 uppercase tracking-wider font-bold">GCP Якорь</span>
                   </div>
                 </Popup>
@@ -198,7 +198,7 @@ export function MainMap({
               >
                 <Popup className="custom-popup">
                   <div className="flex flex-col gap-2 p-1 min-w-[160px]">
-                    <strong className="text-lg text-slate-800 leading-tight">{point.name}</strong>
+                    <strong className="text-lg text-teal-800 leading-tight">{point.name}</strong>
                     <span className={`text-xs uppercase tracking-wider font-bold ${point.verified ? 'text-green-600' : 'text-amber-600'}`}>
                       {point.verified ? 'Проверено' : 'Личная точка'}
                     </span>
@@ -261,8 +261,8 @@ export function MainMap({
         >
           <Popup className="custom-popup">
             <div className="flex flex-col gap-2 p-1 min-w-[160px]">
-              <strong className="text-lg text-slate-800 leading-tight">#{point.id} {point.name}</strong>
-              <span className="text-xs text-slate-600 font-mono">[{point.coords[0].toFixed(4)}, {point.coords[1].toFixed(4)}]</span>
+              <strong className="text-lg text-teal-800 leading-tight">#{point.id} {point.name}</strong>
+              <span className="text-xs text-teal-600 font-mono">[{point.coords[0].toFixed(4)}, {point.coords[1].toFixed(4)}]</span>
             </div>
           </Popup>
         </Marker>
@@ -279,8 +279,8 @@ export function MainMap({
         >
           <Popup className="custom-popup">
             <div className="flex flex-col gap-2 p-1 min-w-[160px]">
-              <strong className="text-lg text-slate-800 leading-tight">{point.name}</strong>
-              <span className="text-xs text-slate-500 uppercase tracking-wider font-semibold">{categoriesInfo[point.category].label}</span>
+              <strong className="text-lg text-teal-800 leading-tight">{point.name}</strong>
+              <span className="text-xs text-teal-500 uppercase tracking-wider font-semibold">{categoriesInfo[point.category].label}</span>
               <button onClick={() => onRoute(point)} className="mt-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-xl shadow-md transition-all">
                 Маршрут
               </button>

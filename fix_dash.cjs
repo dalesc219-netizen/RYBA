@@ -1,0 +1,1 @@
+﻿const fs = require('fs'); let c = fs.readFileSync('src/modules/Dashboard/Dashboard.tsx', 'utf8'); c = c.replace(/className=\x22\x22/g, 'className=\x22flex items-center gap-4 text-lg text-teal-100 hover:text-white transition-colors hover:bg-teal-800/30 p-2 rounded-lg\x22'); fs.writeFileSync('src/modules/Dashboard/Dashboard.tsx', c, 'utf8'); console.log('fixed');

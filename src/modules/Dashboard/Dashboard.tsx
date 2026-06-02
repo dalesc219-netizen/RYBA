@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Menu, X, Map, BookOpen, LineChart, Wind, Droplets, ArrowUpRight, ArrowDownRight, ArrowRight, Fish, MessageSquare } from 'lucide-react';
 
 export default function Dashboard() {
@@ -167,15 +168,15 @@ export default function Dashboard() {
           </button>
         </div>
         <nav className="flex flex-col gap-6 p-6">
-          <a href="#" className="flex items-center gap-4 text-lg text-teal-100 hover:text-white transition-colors hover:bg-teal-800/30 p-2 rounded-lg">
+          <Link to="/" className="flex items-center gap-4 text-lg text-teal-100 hover:text-white transition-colors hover:bg-teal-800/30 p-2 rounded-lg" onClick={() => setIsDrawerOpen(false)}>
             <LineChart size={22} strokeWidth={1.5} /> Прогноз
-          </a>
-          <a href="#" className="flex items-center gap-4 text-lg text-teal-100 hover:text-white transition-colors hover:bg-teal-800/30 p-2 rounded-lg">
+          </Link>
+          <Link to="/map" className="flex items-center gap-4 text-lg text-teal-100 hover:text-white transition-colors hover:bg-teal-800/30 p-2 rounded-lg" onClick={() => setIsDrawerOpen(false)}>
             <Map size={22} strokeWidth={1.5} /> Карта (Лоция)
-          </a>
-          <a href="#" className="flex items-center gap-4 text-lg text-teal-100 hover:text-white transition-colors hover:bg-teal-800/30 p-2 rounded-lg">
+          </Link>
+          <Link to="/diary" className="flex items-center gap-4 text-lg text-teal-100 hover:text-white transition-colors hover:bg-teal-800/30 p-2 rounded-lg" onClick={() => setIsDrawerOpen(false)}>
             <BookOpen size={22} strokeWidth={1.5} /> Дневник
-          </a>
+          </Link>
         </nav>
       </div>
 
