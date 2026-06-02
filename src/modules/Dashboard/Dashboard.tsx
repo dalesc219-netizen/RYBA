@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { initializeApp, getApp, getApps } from 'firebase/app';
-import { collection, getDocs, getFirestore, query } from 'firebase/firestore';
+import { collection, getDocs, query } from 'firebase/firestore';
 import { Menu, X, Map, BookOpen, LineChart, Wind, Droplets, ArrowUpRight, ArrowDownRight, ArrowRight, Fish, MessageSquare } from 'lucide-react';
+import { db } from '../../firebase';
 
 interface ForumReport {
   id: string;
@@ -12,26 +12,6 @@ interface ForumReport {
   depth: string;
   lureType: string;
   targetSpecies: string;
-}
-
-const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
-};
-
-function getFirestoreInstance() {
-  if (!getApps().length) {
-    if (!firebaseConfig.projectId) {
-      return null;
-    }
-    initializeApp(firebaseConfig);
-  }
-
-  return getFirestore(getApp());
 }
 
 export default function Dashboard() {
@@ -55,14 +35,7 @@ export default function Dashboard() {
       setIsLoading(true);
 
       try {
-        const firestore = getFirestoreInstance();
-
-        if (!firestore) {
-          console.warn('Firestore is not initialized: missing Firebase config');
-          return;
-        }
-
-        const forumReportsSnapshot = await getDocs(query(collection(firestore, 'forum_reports')));
+        const forumReportsSnapshot = await getDocs(query(collection(db, 'forum_reports')));
 
         if (!isMounted) {
           return;
