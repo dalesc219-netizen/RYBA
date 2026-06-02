@@ -12,6 +12,109 @@ interface ForumReport {
   depth: string;
   lureType: string;
   targetSpecies: string;
+  location?: string;
+  rawTimeAgo?: string;
+  timestamp?: string;
+}
+
+const staleKeywords = ['лед', 'лёд', 'бурить', 'лунка', 'мороз', 'снегоход'];
+const waterStatusPatterns = [/гидроузел/i, /уровень/i, /статус/i, /плотина/i, /режим/i, /пропуск/i];
+
+function normalizeAuthor(author?: unknown) {
+  if (typeof author !== 'string') {
+    return 'Рыболов';
+  }
+
+  const cleaned = author.trim();
+  if (!cleaned || /[^\p{L}\p{N}\s]/u.test(cleaned) || cleaned.length > 40) {
+    return 'Рыболов';
+  }
+
+  return cleaned;
+}
+
+function parseReportDate(value?: unknown) {
+  if (typeof value !== 'string') {
+    return null;
+  }
+
+  const normalized = value.toLowerCase().trim();
+  if (!normalized) {
+    return null;
+  }
+
+  if (/сегодня/.test(normalized)) {
+    return new Date();
+  }
+
+  if (/вчера/.test(normalized)) {
+    const date = new Date();
+    date.setDate(date.getDate() - 1);
+    return date;
+  }
+
+  const dateMatch = normalized.match(/(\d{1,2})\s*(июня|июнь|jun)(?:\s*(\d{4}))?/i);
+  if (dateMatch) {
+    const day = Number(dateMatch[1]);
+    const year = dateMatch[3] ? Number(dateMatch[3]) : 2026;
+    return new Date(year, 5, day);
+  }
+
+  if (/\d{1,2}:\d{2}/.test(normalized)) {
+    return new Date();
+  }
+
+  return null;
+}
+
+function getReportTimeLabel(report: ForumReport) {
+  const parsedFromTimeAgo = parseReportDate(report.timeAgo);
+  const parsedFromTimestamp = parseReportDate(report.timestamp);
+  const date = parsedFromTimeAgo || parsedFromTimestamp;
+
+  if (date) {
+    return date.toLocaleString('ru-RU', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
+
+  return report.timeAgo || 'Недавно';
+}
+
+function getWaterStatusTag(report: ForumReport) {
+  const value = (report.timeAgo || report.rawTimeAgo || '').toString();
+  if (!value) {
+    return undefined;
+  }
+
+  if (waterStatusPatterns.some((pattern) => pattern.test(value)) && !/\d/.test(value)) {
+    return value;
+  }
+
+  return undefined;
+}
+
+function isRecentReport(report: ForumReport) {
+  const lower = [report.author, report.content, report.timeAgo, report.depth, report.lureType, report.targetSpecies]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
+  if (staleKeywords.some((keyword) => lower.includes(keyword))) {
+    return false;
+  }
+
+  const parsedDate = parseReportDate(report.timeAgo) || parseReportDate(report.timestamp);
+  if (parsedDate) {
+    const now = new Date('2026-06-02T12:00:00');
+    const diffDays = Math.abs((now.getTime() - parsedDate.getTime()) / (1000 * 60 * 60 * 24));
+    return diffDays <= 3;
+  }
+
+  return /сегодня|вчера|час|минут|июн/i.test(report.timeAgo);
 }
 
 export default function Dashboard() {
@@ -75,28 +178,33 @@ export default function Dashboard() {
           return;
         }
 
-        const loadedReports: ForumReport[] = forumReportsSnapshot.docs.map((doc) => {
-          const data = doc.data() as Record<string, unknown>;
+        const loadedReports: ForumReport[] = forumReportsSnapshot.docs
+          .map((doc) => {
+            const data = doc.data() as Record<string, unknown>;
 
-          const depthValue = data.depth_m;
-          const normalizedDepth =
-            typeof depthValue === 'number'
-              ? `${depthValue}м`
-              : typeof depthValue === 'string' && depthValue.trim().length > 0
-              ? depthValue
-              : 'Нет данных';
+            const depthValue = data.depth_m;
+            const normalizedDepth =
+              typeof depthValue === 'number'
+                ? `${depthValue}м`
+                : typeof depthValue === 'string' && depthValue.trim().length > 0
+                ? depthValue
+                : 'Нет данных';
 
-          return {
-            id: doc.id,
-            author: typeof data.author === 'string' && data.author.trim() ? data.author : 'Неизвестный',
-            content: typeof data.content === 'string' && data.content.trim() ? data.content : 'Нет описания',
-            timeAgo: typeof data.time_ago === 'string' && data.time_ago.trim() ? data.time_ago : 'Свежий отчет',
-            depth: normalizedDepth,
-            lureType: typeof data.lure_type === 'string' && data.lure_type.trim() ? data.lure_type : 'Нет данных',
-            targetSpecies:
-              typeof data.target_species === 'string' && data.target_species.trim() ? data.target_species : 'Нет данных',
-          };
-        });
+            return {
+              id: doc.id,
+              author: normalizeAuthor(data.author),
+              content: typeof data.content === 'string' && data.content.trim() ? data.content : 'Нет описания',
+              timeAgo: typeof data.time_ago === 'string' && data.time_ago.trim() ? data.time_ago : 'Свежий отчет',
+              rawTimeAgo: typeof data.time_ago === 'string' ? data.time_ago : undefined,
+              timestamp: typeof data.timestamp === 'string' ? data.timestamp : undefined,
+              location: typeof data.location === 'string' && data.location.trim() ? data.location : 'Рыбинское море',
+              depth: normalizedDepth,
+              lureType: typeof data.lure_type === 'string' && data.lure_type.trim() ? data.lure_type : 'Нет данных',
+              targetSpecies:
+                typeof data.target_species === 'string' && data.target_species.trim() ? data.target_species : 'Нет данных',
+            };
+          })
+          .filter(isRecentReport);
 
         setForumReports(loadedReports);
       } catch (error) {
@@ -226,53 +334,55 @@ export default function Dashboard() {
           {triggerError ? (
             <div className="px-4 pb-3 text-xs text-rose-300">{triggerError}</div>
           ) : null}
-          <div className="p-4 flex flex-nowrap overflow-x-auto snap-x gap-4 scrollbar-hide pb-5">
+          <div className="p-4 flex flex-col gap-3 max-h-[500px] overflow-y-auto pr-2">
             {isLoading ? (
-              Array.from({ length: 2 }, (_, index) => (
-                <div key={index} className="bg-teal-950/50 rounded-lg border border-teal-800/50 min-w-[85vw] sm:min-w-[300px] flex-shrink-0 snap-start flex flex-col p-4 animate-pulse">
-                  <div className="h-10 rounded-xl bg-teal-800/30 mb-4" />
-                  <div className="h-24 rounded-xl bg-teal-800/30 mb-4" />
-                  <div className="grid grid-cols-3 gap-2 text-xs text-teal-500 text-center">
-                    <div className="h-4 rounded-xl bg-teal-800/30" />
-                    <div className="h-4 rounded-xl bg-teal-800/30" />
-                    <div className="h-4 rounded-xl bg-teal-800/30" />
+              Array.from({ length: 3 }, (_, index) => (
+                <div key={index} className="bg-teal-950/50 border border-teal-800/50 flex flex-col p-3 animate-pulse">
+                  <div className="h-8 bg-teal-800/30 mb-3" />
+                  <div className="h-20 bg-teal-800/30 mb-3" />
+                  <div className="grid grid-cols-3 gap-1.5 text-[11px] text-teal-500 text-center">
+                    <div className="h-4 bg-teal-800/30" />
+                    <div className="h-4 bg-teal-800/30" />
+                    <div className="h-4 bg-teal-800/30" />
                   </div>
                 </div>
               ))
             ) : forumReports && forumReports.length > 0 ? (
               forumReports.map((report) => {
-                const author = report.author || 'Рыболов';
+                const author = normalizeAuthor(report.author);
+                const timeLabel = getReportTimeLabel(report);
+                const waterStatus = getWaterStatusTag(report);
                 const content = report.content || 'Текст отчета пуст...';
-                const timeAgo = (report as any).time_ago || report.timeAgo || 'Недавно';
-                const location = (report as any).location || 'Рыбинское море';
-                const target = report.targetSpecies || (report as any).target_species || 'Разная рыба';
-                const depth = report.depth || (report as any).depth_m || 'Поливы';
-                const avatarLetter = author.substring(0, 2).toUpperCase();
+                const location = report.location || 'Рыбинское море';
+                const depth = report.depth || 'Поливы';
+                const target = report.targetSpecies || 'Разная рыба';
 
                 return (
-                  <div key={report.id} className="bg-teal-950/50 rounded-lg border border-teal-800/50 min-w-[85vw] sm:min-w-[300px] flex-shrink-0 snap-start flex flex-col hover:bg-teal-800/30 hover:border-teal-500/50 transition-colors">
-                    <div className="p-4 flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-teal-800 flex items-center justify-center text-teal-400 font-medium text-xs">
-                        {avatarLetter}
+                  <div key={report.id} className="bg-teal-950/50 border border-teal-800/50 flex flex-col p-3 hover:bg-teal-800/30 hover:border-teal-500/50 transition-colors">
+                    <div className="flex items-start justify-between gap-1 pb-2 border-b border-teal-800/50 mb-2">
+                      <div className="flex flex-col gap-0.5">
+                        <span className="text-[13px] font-medium text-teal-100">{author}</span>
+                        <span className="text-[11px] text-teal-500">{timeLabel}</span>
                       </div>
-                      <div>
-                        <div className="text-sm font-medium text-teal-100">{author}</div>
-                        <div className="text-xs text-teal-500/70">{timeAgo}</div>
-                      </div>
+                      {waterStatus ? (
+                        <span className="text-[10px] uppercase tracking-[0.2em] text-teal-100 bg-teal-800/60 px-2 py-0.5 border border-teal-700">
+                          Гидроузел: {waterStatus}
+                        </span>
+                      ) : null}
                     </div>
-                    <div className="px-4 pb-4 flex-1">
-                      <p className="text-sm text-slate-300 leading-relaxed">{content}</p>
+                    <div className="pb-3">
+                      <p className="text-[13px] text-slate-300 leading-normal">{content}</p>
                     </div>
-                    <div className="border-t border-teal-800/50 px-4 py-3 grid grid-cols-3 gap-2 text-xs text-teal-500 text-center">
-                      <div>{location}</div>
-                      <div>{depth}</div>
-                      <div>{target}</div>
+                    <div className="border-t border-teal-800/50 pt-2 grid grid-cols-3 gap-1.5 text-[11px] text-teal-500 text-center">
+                      <div className="border border-teal-700 px-2 py-1">{location}</div>
+                      <div className="border border-teal-700 px-2 py-1">{depth}</div>
+                      <div className="border border-teal-700 px-2 py-1">{target}</div>
                     </div>
                   </div>
                 );
               })
             ) : (
-              <div className="bg-teal-950/50 rounded-lg border border-teal-800/50 min-w-[85vw] sm:min-w-[300px] flex-shrink-0 snap-start flex items-center justify-center p-6 text-sm text-teal-100">
+              <div className="bg-teal-950/50 border border-teal-800/50 flex items-center justify-center p-6 text-sm text-teal-100">
                 Обновление ленты отчетов...
               </div>
             )}
