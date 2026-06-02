@@ -15,10 +15,11 @@ interface ForumReport {
   location?: string;
   rawTimeAgo?: string;
   timestamp?: string;
+  water_modifier?: number;
+  water_status?: string;
 }
 
 const staleKeywords = ['лед', 'лёд', 'бурить', 'лунка', 'мороз', 'снегоход'];
-const waterStatusPatterns = [/гидроузел/i, /уровень/i, /статус/i, /плотина/i, /режим/i, /пропуск/i];
 
 function normalizeAuthor(author?: unknown) {
   if (typeof author !== 'string') {
@@ -84,19 +85,6 @@ function getReportTimeLabel(report: ForumReport) {
   return report.timeAgo || 'Недавно';
 }
 
-function getWaterStatusTag(report: ForumReport) {
-  const value = (report.timeAgo || report.rawTimeAgo || '').toString();
-  if (!value) {
-    return undefined;
-  }
-
-  if (waterStatusPatterns.some((pattern) => pattern.test(value)) && !/\d/.test(value)) {
-    return value;
-  }
-
-  return undefined;
-}
-
 function getReportDate(report: ForumReport) {
   const parsed = parseReportDate(report.timestamp) || parseReportDate(report.timeAgo);
   return parsed || new Date(0);
@@ -105,30 +93,35 @@ function getReportDate(report: ForumReport) {
 function adjustScoreByWaterStatus(baseScore: number, species: string, reports: ForumReport[]) {
   if (!reports || reports.length === 0) return Math.min(5, Math.max(1, baseScore));
 
-  const dropStrong = ['сбросили', 'вода упала', 'уровень упал'];
-  const dropWeak = ['сброс'];
-  const flowKeywords = ['дали текуху', 'включили течение', 'открыли шлюзы', 'течение', 'дали течку', 'текуху'];
-
-  // sort by parsed date descending
+  // Sort by parsed date descending and take top 3
   const sorted = [...reports].sort((a, b) => getReportDate(b).getTime() - getReportDate(a).getTime());
   const top = sorted.slice(0, 3);
-  const combined = top.map((r) => `${r.content || ''} ${r.timeAgo || ''}`).join(' ').toLowerCase();
 
-  let modifier = 0;
+  // Extract modifiers, default to 0 if missing
+  const modifiers = top.map((r) => r.water_modifier || 0).filter((m) => m !== 0);
 
-  if (dropStrong.some((k) => combined.includes(k))) {
-    modifier = -2;
-  } else if (dropWeak.some((k) => combined.includes(k))) {
-    modifier = -1;
+  if (modifiers.length === 0) return Math.min(5, Math.max(1, baseScore));
+
+  // Use the max modifier (most significant effect)
+  const modifier = Math.max(...modifiers.map(Math.abs)) * (modifiers.some((m) => m < 0) ? -1 : 1);
+
+  let adjusted = baseScore;
+
+  if (modifier < 0) {
+    // Water drop: ALL species lose points
+    adjusted = baseScore + modifier;
+  } else if (modifier > 0) {
+    // Positive modifier (flow/current)
+    if (species === 'Судак') {
+      adjusted = baseScore + modifier;
+    } else if (species === 'Окунь') {
+      adjusted = baseScore - 1;
+    } else {
+      adjusted = baseScore;
+    }
   }
 
-  if (flowKeywords.some((k) => combined.includes(k))) {
-    if (species === 'Судак') modifier = Math.max(modifier, 1);
-    if (species === 'Окунь') modifier = Math.min(modifier, -1);
-  }
-
-  const adjusted = Math.min(5, Math.max(1, baseScore + modifier));
-  return adjusted;
+  return Math.min(5, Math.max(1, adjusted));
 }
 
 function getScoreClass(score: number) {
@@ -243,6 +236,8 @@ export default function Dashboard() {
               lureType: typeof data.lure_type === 'string' && data.lure_type.trim() ? data.lure_type : 'Нет данных',
               targetSpecies:
                 typeof data.target_species === 'string' && data.target_species.trim() ? data.target_species : 'Нет данных',
+              water_modifier: typeof data.water_modifier === 'number' ? data.water_modifier : 0,
+              water_status: typeof data.water_status === 'string' && data.water_status.trim() ? data.water_status : undefined,
             };
           })
           .filter(isRecentReport);
@@ -416,7 +411,7 @@ export default function Dashboard() {
               forumReports.map((report) => {
                 const author = normalizeAuthor(report.author);
                 const timeLabel = getReportTimeLabel(report);
-                const waterStatus = getWaterStatusTag(report);
+                const waterStatus = report.water_status;
                 const content = report.content || 'Текст отчета пуст...';
                 const location = report.location || 'Рыбинское море';
                 const depth = report.depth || 'Поливы';
