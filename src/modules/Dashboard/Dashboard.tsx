@@ -291,23 +291,23 @@ export default function Dashboard() {
               <tbody className="divide-y divide-teal-800/30">
                 <tr className="text-slate-300 hover:bg-teal-800/20 transition-colors">
                   <td className="py-3 px-4 flex items-center gap-2 font-medium whitespace-nowrap"><Fish size={16} className="text-teal-500" strokeWidth={1.5} /> Судак</td>
-                  <td className="py-3 px-2 text-center text-emerald-400 whitespace-nowrap">Отлично</td>
-                  <td className="py-3 px-2 text-center text-rose-400 whitespace-nowrap">Слабо</td>
-                  <td className="py-3 px-2 text-center text-amber-400 whitespace-nowrap">Средне</td>
+                  <td className="py-3 px-2 text-center text-emerald-400 whitespace-nowrap">5/5</td>
+                  <td className="py-3 px-2 text-center text-rose-400 whitespace-nowrap">2/5</td>
+                  <td className="py-3 px-2 text-center text-amber-400 whitespace-nowrap">3/5</td>
                   <td className="py-3 px-4 whitespace-nowrap"><ArrowUpRight size={18} className="mx-auto text-emerald-400" /></td>
                 </tr>
                 <tr className="text-slate-300 hover:bg-teal-800/20 transition-colors">
                   <td className="py-3 px-4 flex items-center gap-2 font-medium whitespace-nowrap"><Fish size={16} className="text-teal-500" strokeWidth={1.5} /> Окунь</td>
-                  <td className="py-3 px-2 text-center text-emerald-400 whitespace-nowrap">Активно</td>
-                  <td className="py-3 px-2 text-center text-emerald-400 whitespace-nowrap">Активно</td>
-                  <td className="py-3 px-2 text-center text-amber-400 whitespace-nowrap">Средне</td>
+                  <td className="py-3 px-2 text-center text-emerald-400 whitespace-nowrap">4/5</td>
+                  <td className="py-3 px-2 text-center text-emerald-400 whitespace-nowrap">4/5</td>
+                  <td className="py-3 px-2 text-center text-amber-400 whitespace-nowrap">3/5</td>
                   <td className="py-3 px-4 whitespace-nowrap"><ArrowRight size={18} className="mx-auto text-amber-400" /></td>
                 </tr>
                 <tr className="text-slate-300 hover:bg-teal-800/20 transition-colors">
                   <td className="py-3 px-4 flex items-center gap-2 font-medium whitespace-nowrap"><Fish size={16} className="text-teal-500" strokeWidth={1.5} /> Щука</td>
-                  <td className="py-3 px-2 text-center text-amber-400 whitespace-nowrap">Средне</td>
-                  <td className="py-3 px-2 text-center text-rose-400 whitespace-nowrap">Слабо</td>
-                  <td className="py-3 px-2 text-center text-rose-400 whitespace-nowrap">Слабо</td>
+                  <td className="py-3 px-2 text-center text-amber-400 whitespace-nowrap">3/5</td>
+                  <td className="py-3 px-2 text-center text-rose-400 whitespace-nowrap">2/5</td>
+                  <td className="py-3 px-2 text-center text-rose-400 whitespace-nowrap">2/5</td>
                   <td className="py-3 px-4 whitespace-nowrap"><ArrowDownRight size={18} className="mx-auto text-rose-400" /></td>
                 </tr>
               </tbody>
