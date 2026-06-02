@@ -97,24 +97,59 @@ function getWaterStatusTag(report: ForumReport) {
   return undefined;
 }
 
+function getReportDate(report: ForumReport) {
+  const parsed = parseReportDate(report.timestamp) || parseReportDate(report.timeAgo);
+  return parsed || new Date(0);
+}
+
+function adjustScoreByWaterStatus(baseScore: number, species: string, reports: ForumReport[]) {
+  if (!reports || reports.length === 0) return Math.min(5, Math.max(1, baseScore));
+
+  const dropStrong = ['сбросили', 'вода упала', 'уровень упал'];
+  const dropWeak = ['сброс'];
+  const flowKeywords = ['дали текуху', 'включили течение', 'открыли шлюзы', 'течение', 'дали течку', 'текуху'];
+
+  // sort by parsed date descending
+  const sorted = [...reports].sort((a, b) => getReportDate(b).getTime() - getReportDate(a).getTime());
+  const top = sorted.slice(0, 3);
+  const combined = top.map((r) => `${r.content || ''} ${r.timeAgo || ''}`).join(' ').toLowerCase();
+
+  let modifier = 0;
+
+  if (dropStrong.some((k) => combined.includes(k))) {
+    modifier = -2;
+  } else if (dropWeak.some((k) => combined.includes(k))) {
+    modifier = -1;
+  }
+
+  if (flowKeywords.some((k) => combined.includes(k))) {
+    if (species === 'Судак') modifier = Math.max(modifier, 1);
+    if (species === 'Окунь') modifier = Math.min(modifier, -1);
+  }
+
+  const adjusted = Math.min(5, Math.max(1, baseScore + modifier));
+  return adjusted;
+}
+
+function getScoreClass(score: number) {
+  if (score >= 4) return 'text-emerald-400';
+  if (score === 3) return 'text-amber-400';
+  return 'text-rose-400';
+}
+
 function isRecentReport(report: ForumReport) {
   const lower = [report.author, report.content, report.timeAgo, report.depth, report.lureType, report.targetSpecies]
     .filter(Boolean)
     .join(' ')
     .toLowerCase();
 
+  // Keep strict winter-word exclusion only
   if (staleKeywords.some((keyword) => lower.includes(keyword))) {
     return false;
   }
 
-  const parsedDate = parseReportDate(report.timeAgo) || parseReportDate(report.timestamp);
-  if (parsedDate) {
-    const now = new Date('2026-06-02T12:00:00');
-    const diffDays = Math.abs((now.getTime() - parsedDate.getTime()) / (1000 * 60 * 60 * 24));
-    return diffDays <= 3;
-  }
-
-  return /сегодня|вчера|час|минут|июн/i.test(report.timeAgo);
+  // Otherwise include historical data for testing and visibility
+  return true;
 }
 
 export default function Dashboard() {
@@ -133,6 +168,12 @@ export default function Dashboard() {
     { time: '18:00', temp: '+20°' },
     { time: '21:00', temp: '+17°' },
   ];
+
+  const baseForecast = {
+    'Судак': { morning: 5, day: 2, evening: 3 },
+    'Окунь': { morning: 4, day: 4, evening: 3 },
+    'Щука': { morning: 3, day: 2, evening: 2 },
+  } as const;
 
   async function handleRefreshData() {
     setIsTriggering(true);
@@ -289,27 +330,51 @@ export default function Dashboard() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-teal-800/30">
-                <tr className="text-slate-300 hover:bg-teal-800/20 transition-colors">
-                  <td className="py-2 px-3 flex items-center gap-2 font-medium whitespace-nowrap"><Fish size={14} className="text-teal-500" strokeWidth={1.5} /> Судак</td>
-                  <td className="py-2 px-2 text-center text-emerald-400 whitespace-nowrap">5/5</td>
-                  <td className="py-2 px-2 text-center text-rose-400 whitespace-nowrap">2/5</td>
-                  <td className="py-2 px-2 text-center text-amber-400 whitespace-nowrap">3/5</td>
-                  <td className="py-2 px-3 whitespace-nowrap"><ArrowUpRight size={16} className="mx-auto text-emerald-400" /></td>
-                </tr>
-                <tr className="text-slate-300 hover:bg-teal-800/20 transition-colors">
-                  <td className="py-2 px-3 flex items-center gap-2 font-medium whitespace-nowrap"><Fish size={14} className="text-teal-500" strokeWidth={1.5} /> Окунь</td>
-                  <td className="py-2 px-2 text-center text-emerald-400 whitespace-nowrap">4/5</td>
-                  <td className="py-2 px-2 text-center text-emerald-400 whitespace-nowrap">4/5</td>
-                  <td className="py-2 px-2 text-center text-amber-400 whitespace-nowrap">3/5</td>
-                  <td className="py-2 px-3 whitespace-nowrap"><ArrowRight size={16} className="mx-auto text-amber-400" /></td>
-                </tr>
-                <tr className="text-slate-300 hover:bg-teal-800/20 transition-colors">
-                  <td className="py-2 px-3 flex items-center gap-2 font-medium whitespace-nowrap"><Fish size={14} className="text-teal-500" strokeWidth={1.5} /> Щука</td>
-                  <td className="py-2 px-2 text-center text-amber-400 whitespace-nowrap">3/5</td>
-                  <td className="py-2 px-2 text-center text-rose-400 whitespace-nowrap">2/5</td>
-                  <td className="py-2 px-2 text-center text-rose-400 whitespace-nowrap">2/5</td>
-                  <td className="py-2 px-3 whitespace-nowrap"><ArrowDownRight size={16} className="mx-auto text-rose-400" /></td>
-                </tr>
+                {(() => {
+                  const sBase = baseForecast['Судак'];
+                  const oBase = baseForecast['Окунь'];
+                  const hBase = baseForecast['Щука'];
+
+                  const sMorning = adjustScoreByWaterStatus(sBase.morning, 'Судак', forumReports);
+                  const sDay = adjustScoreByWaterStatus(sBase.day, 'Судак', forumReports);
+                  const sEvening = adjustScoreByWaterStatus(sBase.evening, 'Судак', forumReports);
+
+                  const oMorning = adjustScoreByWaterStatus(oBase.morning, 'Окунь', forumReports);
+                  const oDay = adjustScoreByWaterStatus(oBase.day, 'Окунь', forumReports);
+                  const oEvening = adjustScoreByWaterStatus(oBase.evening, 'Окунь', forumReports);
+
+                  const hMorning = adjustScoreByWaterStatus(hBase.morning, 'Щука', forumReports);
+                  const hDay = adjustScoreByWaterStatus(hBase.day, 'Щука', forumReports);
+                  const hEvening = adjustScoreByWaterStatus(hBase.evening, 'Щука', forumReports);
+
+                  return (
+                    <>
+                      <tr className="text-slate-300 hover:bg-teal-800/20 transition-colors">
+                        <td className="py-2 px-3 flex items-center gap-2 font-medium whitespace-nowrap"><Fish size={14} className="text-teal-500" strokeWidth={1.5} /> Судак</td>
+                        <td className={`py-2 px-2 text-center whitespace-nowrap ${getScoreClass(sMorning)}`}>{sMorning}/5</td>
+                        <td className={`py-2 px-2 text-center whitespace-nowrap ${getScoreClass(sDay)}`}>{sDay}/5</td>
+                        <td className={`py-2 px-2 text-center whitespace-nowrap ${getScoreClass(sEvening)}`}>{sEvening}/5</td>
+                        <td className="py-2 px-3 whitespace-nowrap"><ArrowUpRight size={16} className={`mx-auto ${getScoreClass(Math.max(sMorning, sDay, sEvening))}`} /></td>
+                      </tr>
+
+                      <tr className="text-slate-300 hover:bg-teal-800/20 transition-colors">
+                        <td className="py-2 px-3 flex items-center gap-2 font-medium whitespace-nowrap"><Fish size={14} className="text-teal-500" strokeWidth={1.5} /> Окунь</td>
+                        <td className={`py-2 px-2 text-center whitespace-nowrap ${getScoreClass(oMorning)}`}>{oMorning}/5</td>
+                        <td className={`py-2 px-2 text-center whitespace-nowrap ${getScoreClass(oDay)}`}>{oDay}/5</td>
+                        <td className={`py-2 px-2 text-center whitespace-nowrap ${getScoreClass(oEvening)}`}>{oEvening}/5</td>
+                        <td className="py-2 px-3 whitespace-nowrap"><ArrowRight size={16} className={`mx-auto ${getScoreClass(Math.max(oMorning, oDay, oEvening))}`} /></td>
+                      </tr>
+
+                      <tr className="text-slate-300 hover:bg-teal-800/20 transition-colors">
+                        <td className="py-2 px-3 flex items-center gap-2 font-medium whitespace-nowrap"><Fish size={14} className="text-teal-500" strokeWidth={1.5} /> Щука</td>
+                        <td className={`py-2 px-2 text-center whitespace-nowrap ${getScoreClass(hMorning)}`}>{hMorning}/5</td>
+                        <td className={`py-2 px-2 text-center whitespace-nowrap ${getScoreClass(hDay)}`}>{hDay}/5</td>
+                        <td className={`py-2 px-2 text-center whitespace-nowrap ${getScoreClass(hEvening)}`}>{hEvening}/5</td>
+                        <td className="py-2 px-3 whitespace-nowrap"><ArrowDownRight size={16} className={`mx-auto ${getScoreClass(Math.max(hMorning, hDay, hEvening))}`} /></td>
+                      </tr>
+                    </>
+                  );
+                })()}
               </tbody>
             </table>
           </div>
