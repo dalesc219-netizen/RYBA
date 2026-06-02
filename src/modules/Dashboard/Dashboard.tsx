@@ -18,6 +18,9 @@ export default function Dashboard() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [forumReports, setForumReports] = useState<ForumReport[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isTriggering, setIsTriggering] = useState(false);
+  const [triggerError, setTriggerError] = useState<string | null>(null);
+  const githubToken = import.meta.env.VITE_GITHUB_TOKEN || '';
 
   const hourlyForecast = [
     { time: '06:00', temp: '+14°' },
@@ -27,6 +30,37 @@ export default function Dashboard() {
     { time: '18:00', temp: '+20°' },
     { time: '21:00', temp: '+17°' },
   ];
+
+  async function handleRefreshData() {
+    setIsTriggering(true);
+    setTriggerError(null);
+
+    try {
+      const response = await fetch(
+        'https://api.github.com/repos/dalesc219-netizen/ryba-parser/actions/workflows/scraper_cron.yml/dispatches',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `token ${githubToken}`,
+            Accept: 'application/vnd.github+json',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ ref: 'main' }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`GitHub Actions trigger failed: ${response.status} ${errorText}`);
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Неизвестная ошибка';
+      setTriggerError(message);
+      console.error('Ошибка запуска GitHub Actions:', error);
+    } finally {
+      setIsTriggering(false);
+    }
+  }
 
   useEffect(() => {
     let isMounted = true;
@@ -175,10 +209,23 @@ export default function Dashboard() {
 
         {/* БЛОК 3: Форум (Сводка с водоема) */}
         <div className="bg-teal-900/40 backdrop-blur-md rounded-xl border border-teal-700/30 overflow-hidden flex flex-col">
-          <div className="p-4 border-b border-teal-700/30 flex items-center gap-2">
-            <MessageSquare size={18} className="text-teal-500" />
-            <h2 className="text-teal-100 font-medium tracking-wide">Сводка с водоема</h2>
+          <div className="p-4 border-b border-teal-700/30 flex justify-between items-center">
+            <div className="flex items-center gap-2">
+              <MessageSquare size={18} className="text-teal-500" />
+              <h2 className="text-teal-100 font-medium tracking-wide">Сводка с водоема</h2>
+            </div>
+            <button
+              type="button"
+              onClick={handleRefreshData}
+              disabled={isTriggering}
+              className="bg-teal-800/80 hover:bg-teal-700 text-teal-100 text-xs font-medium px-3 py-1.5 border border-teal-600/40 transition-colors uppercase tracking-wider"
+            >
+              {isTriggering ? 'ЗАПУСК...' : 'ОБНОВИТЬ ДАННЫЕ'}
+            </button>
           </div>
+          {triggerError ? (
+            <div className="px-4 pb-3 text-xs text-rose-300">{triggerError}</div>
+          ) : null}
           <div className="p-4 flex flex-nowrap overflow-x-auto snap-x gap-4 scrollbar-hide pb-5">
             {isLoading ? (
               Array.from({ length: 2 }, (_, index) => (
