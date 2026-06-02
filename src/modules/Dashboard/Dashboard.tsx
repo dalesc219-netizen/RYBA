@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { collection, getDocs, query } from 'firebase/firestore';
-import { Menu, X, Map, BookOpen, LineChart, Wind, Droplets, ArrowUpRight, ArrowDownRight, ArrowRight, Fish, MessageSquare } from 'lucide-react';
+import { Menu, X, Map, BookOpen, LineChart, Wind, Droplets, ArrowUpRight, ArrowDownRight, ArrowRight, Fish, MessageSquare, Cloud, CloudRain, CloudDrizzle, Sun } from 'lucide-react';
 import { db } from '../../firebase';
 
 interface ForumReport {
@@ -154,12 +154,12 @@ export default function Dashboard() {
   const githubToken = import.meta.env.VITE_GITHUB_TOKEN || '';
 
   const hourlyForecast = [
-    { time: '06:00', temp: '+14°' },
-    { time: '09:00', temp: '+16°' },
-    { time: '12:00', temp: '+19°' },
-    { time: '15:00', temp: '+21°' },
-    { time: '18:00', temp: '+20°' },
-    { time: '21:00', temp: '+17°' },
+    { time: '06:00', temp: '+14°', precipitation: 10, icon: 'cloud' },
+    { time: '09:00', temp: '+16°', precipitation: 25, icon: 'drizzle' },
+    { time: '12:00', temp: '+19°', precipitation: 5, icon: 'sun' },
+    { time: '15:00', temp: '+21°', precipitation: 0, icon: 'sun' },
+    { time: '18:00', temp: '+20°', precipitation: 40, icon: 'rain' },
+    { time: '21:00', temp: '+17°', precipitation: 15, icon: 'cloud' },
   ];
 
   const baseForecast = {
@@ -273,43 +273,64 @@ export default function Dashboard() {
       <main className="flex-1 p-6 flex flex-col gap-6 max-w-3xl mx-auto w-full">
 
         {/* БЛОК 1: Погода */}
-        <div className="bg-teal-900/40 backdrop-blur-md rounded-xl border border-teal-700/30 p-5 flex flex-col gap-6">
+        <div className="bg-teal-900/40 backdrop-blur-md rounded-xl border border-teal-700/30 p-5 flex flex-col gap-6 animate-fadeIn shadow-lg shadow-teal-500/0 hover:shadow-teal-500/10 transition-all duration-500">
           <div className="flex justify-between items-start">
-            <h2 className="text-teal-100 font-medium tracking-wide">Легково</h2>
-            <span className="text-xs font-medium text-teal-400 bg-teal-400/10 px-2 py-1 rounded-md">5-7 Июня</span>
+            <h2 className="text-teal-100 font-medium tracking-wide animate-fadeIn">Легково</h2>
+            <span className="text-xs font-medium text-teal-400 bg-teal-400/10 px-2 py-1 rounded-md animate-fadeIn" style={{ animationDelay: '50ms' }}>5-7 Июня</span>
           </div>
           <div className="grid grid-cols-2 gap-4 items-center">
             <div className="flex flex-col justify-center">
-              <span className="text-5xl font-light text-teal-50">+18°</span>
-              <div className="flex items-center gap-3 mt-3 text-sm text-teal-400/80">
-                <span className="flex items-center gap-1"><Wind size={14} /> 4 м/с</span>
-                <span className="flex items-center gap-1"><Droplets size={14} /> 65%</span>
+              <span className="text-5xl font-light text-teal-50 animate-fadeIn">+18°</span>
+              <div className="flex items-center gap-3 mt-3 text-sm text-teal-400/80 animate-fadeIn" style={{ animationDelay: '100ms' }}>
+                <span className="flex items-center gap-1 transition-all duration-300 hover:text-teal-300 hover:scale-110"><Wind size={14} /> 4 м/с</span>
+                <span className="flex items-center gap-1 transition-all duration-300 hover:text-blue-300 hover:scale-110"><Droplets size={14} /> 65%</span>
               </div>
             </div>
             <div className="flex flex-col items-end justify-center">
               <span className="text-[10px] uppercase tracking-wider text-teal-500 mb-2">Давление (мм рт. ст.)</span>
-              <svg viewBox="0 0 100 40" className="w-full h-16 overflow-visible">
-                <path d="M0,25 C30,25 40,5 70,10 S100,20 100,20" fill="none" stroke="currentColor" strokeWidth="1" className="text-teal-400" />
-                <circle cx="100" cy="20" r="2" fill="currentColor" className="text-teal-400" />
+              <svg viewBox="0 0 100 40" className="w-full h-16 overflow-visible animate-fadeIn" style={{ animationDelay: '150ms' }}>
+                <path d="M0,25 C30,25 40,5 70,10 S100,20 100,20" fill="none" stroke="currentColor" strokeWidth="1" className="text-teal-400 transition-all duration-300 hover:stroke-teal-300" />
+                <circle cx="100" cy="20" r="2" fill="currentColor" className="text-teal-400 transition-all duration-300 hover:r-3" />
               </svg>
-              <span className="text-sm font-medium text-teal-100 mt-2 flex items-center gap-1">
+              <span className="text-sm font-medium text-teal-100 mt-2 flex items-center gap-1 animate-fadeIn transition-all duration-300 hover:text-emerald-400 hover:scale-110 cursor-default" style={{ animationDelay: '200ms' }}>
                 752 <ArrowUpRight size={14} className="text-emerald-400" />
               </span>
             </div>
           </div>
           <div className="flex gap-5 overflow-x-auto snap-x pb-2 scrollbar-hide border-t border-teal-800/30 pt-4 mt-2">
-            {hourlyForecast.map((hour, idx) => (
-              <div key={idx} className="snap-start flex flex-col items-center gap-2 min-w-[3rem]">
-                <span className="text-xs text-teal-500">{hour.time}</span>
-                <div className="w-1.5 h-1.5 rounded-full bg-teal-600"></div>
-                <span className="text-sm font-medium text-teal-100">{hour.temp}</span>
-              </div>
-            ))}
+            {hourlyForecast.map((hour, idx) => {
+              const iconMap: Record<string, React.ReactNode> = {
+                sun: <Sun size={20} className="text-yellow-400" strokeWidth={1.5} />,
+                cloud: <Cloud size={20} className="text-teal-300" strokeWidth={1.5} />,
+                drizzle: <CloudDrizzle size={20} className="text-blue-300" strokeWidth={1.5} />,
+                rain: <CloudRain size={20} className="text-blue-400" strokeWidth={1.5} />,
+              };
+              
+              return (
+                <div
+                  key={idx}
+                  className="snap-start flex flex-col items-center gap-2 min-w-[4.5rem] p-2.5 rounded-lg border border-teal-700/40 bg-teal-900/30 hover:bg-teal-800/40 hover:border-teal-500/60 transition-all duration-300 hover:shadow-lg hover:shadow-teal-500/20 cursor-pointer transform hover:scale-105 hover:-translate-y-1 animate-fadeIn"
+                  style={{
+                    animationDelay: `${idx * 50}ms`,
+                  }}
+                >
+                  <span className="text-xs text-teal-500 font-medium">{hour.time}</span>
+                  <div className="flex justify-center">
+                    {iconMap[hour.icon] || iconMap.sun}
+                  </div>
+                  <span className="text-sm font-medium text-teal-100">{hour.temp}</span>
+                  <div className="flex items-center gap-1 text-[10px] text-blue-400">
+                    <Droplets size={12} />
+                    <span>{hour.precipitation}%</span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
         {/* БЛОК 2: Матрица */}
-        <div className="bg-teal-900/40 backdrop-blur-md rounded-xl border border-teal-700/30 overflow-hidden">
+        <div className="bg-teal-900/40 backdrop-blur-md rounded-xl border border-teal-700/30 overflow-hidden animate-fadeIn shadow-lg shadow-teal-500/0 hover:shadow-teal-500/10 transition-all duration-500" style={{ animationDelay: '100ms' }}>
           <div className="p-4 border-b border-teal-700/30">
             <h2 className="text-teal-100 font-medium tracking-wide">Прогноз активности</h2>
           </div>
@@ -376,10 +397,10 @@ export default function Dashboard() {
         </div>
 
         {/* БЛОК 3: Форум (Сводка с водоема) */}
-        <div className="bg-teal-900/40 backdrop-blur-md rounded-xl border border-teal-700/30 overflow-hidden flex flex-col">
+        <div className="bg-teal-900/40 backdrop-blur-md rounded-xl border border-teal-700/30 overflow-hidden flex flex-col animate-fadeIn shadow-lg shadow-teal-500/0 hover:shadow-teal-500/10 transition-all duration-500" style={{ animationDelay: '200ms' }}>
           <div className="p-4 border-b border-teal-700/30 flex justify-between items-center">
             <div className="flex items-center gap-2">
-              <MessageSquare size={18} className="text-teal-500" />
+              <MessageSquare size={18} className="text-teal-500 transition-all duration-300 hover:text-teal-300 hover:scale-110" />
               <h2 className="text-teal-100 font-medium tracking-wide">Сводка с водоема</h2>
             </div>
             <button
