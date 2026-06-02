@@ -200,7 +200,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* БЛОК 3: Форум */}
+        {/* БЛОК 3: Форум (Сводка с водоема) */}
         <div className="bg-teal-900/40 backdrop-blur-md rounded-xl border border-teal-700/30 overflow-hidden flex flex-col">
           <div className="p-4 border-b border-teal-700/30 flex items-center gap-2">
             <MessageSquare size={18} className="text-teal-500" />
@@ -219,28 +219,42 @@ export default function Dashboard() {
                   </div>
                 </div>
               ))
+            ) : forumReports && forumReports.length > 0 ? (
+              forumReports.map((report) => {
+                const author = report.author || 'Рыболов';
+                const content = report.content || 'Текст отчета пуст...';
+                const timeAgo = (report as any).time_ago || report.timeAgo || 'Недавно';
+                const location = (report as any).location || 'Рыбинское море';
+                const target = report.targetSpecies || (report as any).target_species || 'Разная рыба';
+                const depth = report.depth || (report as any).depth_m || 'Поливы';
+                const avatarLetter = author.substring(0, 2).toUpperCase();
+
+                return (
+                  <div key={report.id} className="bg-teal-950/50 rounded-lg border border-teal-800/50 min-w-[85vw] sm:min-w-[300px] flex-shrink-0 snap-start flex flex-col hover:bg-teal-800/30 hover:border-teal-500/50 transition-colors">
+                    <div className="p-4 flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-teal-800 flex items-center justify-center text-teal-400 font-medium text-xs">
+                        {avatarLetter}
+                      </div>
+                      <div>
+                        <div className="text-sm font-medium text-teal-100">{author}</div>
+                        <div className="text-xs text-teal-500/70">{timeAgo}</div>
+                      </div>
+                    </div>
+                    <div className="px-4 pb-4 flex-1">
+                      <p className="text-sm text-slate-300 leading-relaxed">{content}</p>
+                    </div>
+                    <div className="border-t border-teal-800/50 px-4 py-3 grid grid-cols-3 gap-2 text-xs text-teal-500 text-center">
+                      <div>{location}</div>
+                      <div>{depth}</div>
+                      <div>{target}</div>
+                    </div>
+                  </div>
+                );
+              })
             ) : (
-              forumReports.map((report) => (
-                <div key={report.id} className="bg-teal-950/50 rounded-lg border border-teal-800/50 min-w-[85vw] sm:min-w-[300px] flex-shrink-0 snap-start flex flex-col hover:bg-teal-800/30 hover:border-teal-500/50 transition-colors">
-                  <div className="p-4 flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-teal-800 flex items-center justify-center text-teal-400 font-medium text-xs">
-                      {report.author.slice(0, 2).toUpperCase()}
-                    </div>
-                    <div>
-                      <div className="text-sm font-medium text-teal-100">{report.author}</div>
-                      <div className="text-xs text-teal-500/70">{report.timeAgo}</div>
-                    </div>
-                  </div>
-                  <div className="px-4 pb-4 flex-1">
-                    <p className="text-sm text-slate-300 leading-relaxed">{report.content}</p>
-                  </div>
-                  <div className="border-t border-teal-800/50 px-4 py-3 grid grid-cols-3 gap-2 text-xs text-teal-500 text-center">
-                    <div>{report.depth}</div>
-                    <div>{report.lureType}</div>
-                    <div>{report.targetSpecies}</div>
-                  </div>
-                </div>
-              ))
+              <div className="bg-teal-950/50 rounded-lg border border-teal-800/50 min-w-[85vw] sm:min-w-[300px] flex-shrink-0 snap-start flex items-center justify-center p-6 text-sm text-teal-100">
+                Обновление ленты отчетов...
+              </div>
             )}
           </div>
         </div>
