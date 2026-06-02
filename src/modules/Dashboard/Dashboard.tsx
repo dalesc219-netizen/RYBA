@@ -1,9 +1,43 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { initializeApp, getApp, getApps } from 'firebase/app';
+import { collection, getDocs, getFirestore, query } from 'firebase/firestore';
 import { Menu, X, Map, BookOpen, LineChart, Wind, Droplets, ArrowUpRight, ArrowDownRight, ArrowRight, Fish, MessageSquare } from 'lucide-react';
+
+interface ForumReport {
+  id: string;
+  author: string;
+  content: string;
+  timeAgo: string;
+  depth: string;
+  lureType: string;
+  targetSpecies: string;
+}
+
+const firebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+};
+
+function getFirestoreInstance() {
+  if (!getApps().length) {
+    if (!firebaseConfig.projectId) {
+      return null;
+    }
+    initializeApp(firebaseConfig);
+  }
+
+  return getFirestore(getApp());
+}
 
 export default function Dashboard() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [forumReports, setForumReports] = useState<ForumReport[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
 
   const hourlyForecast = [
     { time: '06:00', temp: '+14°' },
@@ -13,6 +47,66 @@ export default function Dashboard() {
     { time: '18:00', temp: '+20°' },
     { time: '21:00', temp: '+17°' },
   ];
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadForumReports() {
+      setIsLoading(true);
+
+      try {
+        const firestore = getFirestoreInstance();
+
+        if (!firestore) {
+          console.warn('Firestore is not initialized: missing Firebase config');
+          return;
+        }
+
+        const forumReportsSnapshot = await getDocs(query(collection(firestore, 'forum_reports')));
+
+        if (!isMounted) {
+          return;
+        }
+
+        const loadedReports: ForumReport[] = forumReportsSnapshot.docs.map((doc) => {
+          const data = doc.data() as Record<string, unknown>;
+
+          const depthValue = data.depth_m;
+          const normalizedDepth =
+            typeof depthValue === 'number'
+              ? `${depthValue}м`
+              : typeof depthValue === 'string' && depthValue.trim().length > 0
+              ? depthValue
+              : 'Нет данных';
+
+          return {
+            id: doc.id,
+            author: typeof data.author === 'string' && data.author.trim() ? data.author : 'Неизвестный',
+            content: typeof data.content === 'string' && data.content.trim() ? data.content : 'Нет описания',
+            timeAgo: typeof data.time_ago === 'string' && data.time_ago.trim() ? data.time_ago : 'Свежий отчет',
+            depth: normalizedDepth,
+            lureType: typeof data.lure_type === 'string' && data.lure_type.trim() ? data.lure_type : 'Нет данных',
+            targetSpecies:
+              typeof data.target_species === 'string' && data.target_species.trim() ? data.target_species : 'Нет данных',
+          };
+        });
+
+        setForumReports(loadedReports);
+      } catch (error) {
+        console.error('Ошибка загрузки отчетов форума:', error);
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    loadForumReports();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   return (
     <div className="min-h-screen bg-teal-950 text-slate-300 relative overflow-hidden flex flex-col animate-in fade-in duration-700">
@@ -113,43 +207,41 @@ export default function Dashboard() {
             <h2 className="text-teal-100 font-medium tracking-wide">Сводка с водоема</h2>
           </div>
           <div className="p-4 flex flex-nowrap overflow-x-auto snap-x gap-4 scrollbar-hide pb-5">
-            
-            <div className="bg-teal-950/50 rounded-lg border border-teal-800/50 min-w-[85vw] sm:min-w-[300px] flex-shrink-0 snap-start flex flex-col hover:bg-teal-800/30 hover:border-teal-500/50 transition-colors">
-              <div className="p-4 flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-teal-800 flex items-center justify-center text-teal-400 font-medium text-xs">IF</div>
-                <div>
-                  <div className="text-sm font-medium text-teal-100">IvanFisher</div>
-                  <div className="text-xs text-teal-500/70">2 ч. назад</div>
+            {isLoading ? (
+              Array.from({ length: 2 }, (_, index) => (
+                <div key={index} className="bg-teal-950/50 rounded-lg border border-teal-800/50 min-w-[85vw] sm:min-w-[300px] flex-shrink-0 snap-start flex flex-col p-4 animate-pulse">
+                  <div className="h-10 rounded-xl bg-teal-800/30 mb-4" />
+                  <div className="h-24 rounded-xl bg-teal-800/30 mb-4" />
+                  <div className="grid grid-cols-3 gap-2 text-xs text-teal-500 text-center">
+                    <div className="h-4 rounded-xl bg-teal-800/30" />
+                    <div className="h-4 rounded-xl bg-teal-800/30" />
+                    <div className="h-4 rounded-xl bg-teal-800/30" />
+                  </div>
                 </div>
-              </div>
-              <div className="px-4 pb-4 flex-1">
-                <p className="text-sm text-slate-300 leading-relaxed">Вчера с утра отличный выход судака на джиг. Глубина 8-10 метров.</p>
-              </div>
-              <div className="border-t border-teal-800/50 px-4 py-3 grid grid-cols-3 gap-2 text-xs text-teal-500 text-center">
-                <div>8-10м</div>
-                <div>Джиг</div>
-                <div>Судак</div>
-              </div>
-            </div>
-
-            <div className="bg-teal-950/50 rounded-lg border border-teal-800/50 min-w-[85vw] sm:min-w-[300px] flex-shrink-0 snap-start flex flex-col hover:bg-teal-800/30 hover:border-teal-500/50 transition-colors">
-              <div className="p-4 flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-teal-800 flex items-center justify-center text-teal-400 font-medium text-xs">SM</div>
-                <div>
-                  <div className="text-sm font-medium text-teal-100">SpinningMaster</div>
-                  <div className="text-xs text-teal-500/70">5 ч. назад</div>
+              ))
+            ) : (
+              forumReports.map((report) => (
+                <div key={report.id} className="bg-teal-950/50 rounded-lg border border-teal-800/50 min-w-[85vw] sm:min-w-[300px] flex-shrink-0 snap-start flex flex-col hover:bg-teal-800/30 hover:border-teal-500/50 transition-colors">
+                  <div className="p-4 flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-teal-800 flex items-center justify-center text-teal-400 font-medium text-xs">
+                      {report.author.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div>
+                      <div className="text-sm font-medium text-teal-100">{report.author}</div>
+                      <div className="text-xs text-teal-500/70">{report.timeAgo}</div>
+                    </div>
+                  </div>
+                  <div className="px-4 pb-4 flex-1">
+                    <p className="text-sm text-slate-300 leading-relaxed">{report.content}</p>
+                  </div>
+                  <div className="border-t border-teal-800/50 px-4 py-3 grid grid-cols-3 gap-2 text-xs text-teal-500 text-center">
+                    <div>{report.depth}</div>
+                    <div>{report.lureType}</div>
+                    <div>{report.targetSpecies}</div>
+                  </div>
                 </div>
-              </div>
-              <div className="px-4 pb-4 flex-1">
-                <p className="text-sm text-slate-300 leading-relaxed">Много мелкого окуня, стоит плотными стаями на бровке 3-5м.</p>
-              </div>
-              <div className="border-t border-teal-800/50 px-4 py-3 grid grid-cols-3 gap-2 text-xs text-teal-500 text-center">
-                <div>3-5м</div>
-                <div>Отводной</div>
-                <div>Окунь</div>
-              </div>
-            </div>
-
+              ))
+            )}
           </div>
         </div>
 
