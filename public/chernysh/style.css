@@ -17,3 +17,17 @@
 #loadcover strong{font:700 26px Trebuchet MS,Arial,sans-serif}
 #loadcover span{font:16px Trebuchet MS,Arial,sans-serif;color:#d9e8ee}
 @media(max-height:400px){#loadcover img{width:60px;height:60px}#loadcover strong{font-size:20px}#loadcover span{font-size:12px}}
+/* V6.2: iOS 12 does not support inset or flex gap; explicitly anchor layers. */
+#overlay,#loadcover{top:0;right:0;bottom:0;left:0}
+#game{margin:0}
+#hud{gap:0;align-items:center}
+#hud>*{margin-right:6px}
+#hud>*:last-child{margin-right:0}
+#hud .label{min-width:0;max-width:none;flex:1}
+#hud .label small{white-space:normal;overflow:hidden}
+#hud button{padding:0;line-height:1;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#actions{width:96%;max-width:96%;gap:0}
+#actions button{margin:2px}
+#buildver{position:absolute;right:1.6%;bottom:1.6%;font:10px Arial,sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 3px #000;pointer-events:none}
+#loadcover img{margin-bottom:4px}#loadcover strong{margin-bottom:4px}
+@media(max-height:400px),(max-width:700px){#hud{top:2%;left:1.5%;right:1.5%}#hud>*{margin-right:3px}#hud button{height:28px;width:28px;border-radius:10px;font-size:16px}#hud #soundbtn,#hud #musicbtn,#hud #fullbtn{width:28px;height:28px;font-size:15px}#hud #exitroom{min-width:45px;padding:0 5px;font-size:11px}#hud .label{padding:4px 6px}#hud .label strong{font-size:13px}#hud .label small{font-size:10px}#hud .badge{font-size:12px;padding:4px 5px}#comfortbadge{font-size:10px;padding:4px}#hint{font-size:11px;padding:4px}#actions button{font-size:10px;padding:4px 6px}#overlay .card{padding:10px 12px;max-height:100%;overflow:auto}#overlay h1{font-size:23px}#overlay p{font-size:13px}#buildver{font-size:9px}}

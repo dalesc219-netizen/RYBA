@@ -275,5 +275,5 @@ if(insideRoom===3){if(available(props.remote))drawFit(props.remote,616,329,34,13
 
 document.getElementById('musicbtn').textContent=save.musicOff?'♫̸':'♫';document.getElementById('musicbtn').onclick=function(){save.musicOff=!save.musicOff;this.textContent=save.musicOff?'♫̸':'♫';if(save.musicOff)stopMusic();else startMusic();persist();};if(document.addEventListener)document.addEventListener('visibilitychange',function(){if(document.hidden){stopMusic();Hm.audio.water(false);}else{startMusic();if(bathTap)Hm.audio.water(true);}});
 window.Oblachko={state:function(){return{stage:stage,phase:phase,mode:mode,insideRoom:insideRoom,roomActivity:roomActivity,wardrobeOpen:wardrobeOpen,forestPart:forestPart,seaPart:seaPart,skyPart:skyPart,px:px,py:py,save:JSON.parse(JSON.stringify(save))};}};
-modal('СКАЗОЧНОЕ ПРИКЛЮЧЕНИЕ','Путешествие зайчика','Чёрный зайчик Черныш отправляется в четыре волшебных мира. На телефоне веди пальчиком, на компьютере используй стрелочки.','Играть',start);updateHud();requestAnimationFrame(loop);
+modal('СКАЗОЧНОЕ ПРИКЛЮЧЕНИЕ','Путешествие зайчика','Чёрный зайчик Черныш отправляется в четыре волшебных мира. На телефоне коснись места, куда хочешь идти, на компьютере используй стрелочки.','Играть',start);updateHud();requestAnimationFrame(loop);
 })();
