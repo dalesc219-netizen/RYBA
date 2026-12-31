@@ -8,3 +8,12 @@
 @media(max-height:400px){#actions{gap:3px;bottom:8%}#actions button{font-size:10px;padding:4px 6px;border-radius:8px}#hud #soundbtn,#hud #fullbtn{width:30px;height:30px;font-size:16px}#comfortbadge{font-size:11px;padding:5px}}
 #hud #musicbtn{flex-shrink:0;font:700 20px Arial}#hud #soundbtn{font-size:17px}
 @media(max-height:400px){#hud #musicbtn,#hud #soundbtn{width:28px;height:28px;font-size:15px}.label{max-width:52%}}
+/* V6.1 phone input, centred glyphs, clean loading cover */
+#hud button{display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:0;line-height:1;text-align:center}
+#hud #exitroom{line-height:1;padding:0 12px}
+#hint{transition:opacity .45s}
+#loadcover{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:linear-gradient(145deg,#172e42,#293d48);color:#fff3cd;text-align:center}
+#loadcover img{width:82px;height:82px;border-radius:20px;box-shadow:0 6px 24px #0006}
+#loadcover strong{font:700 26px Trebuchet MS,Arial,sans-serif}
+#loadcover span{font:16px Trebuchet MS,Arial,sans-serif;color:#d9e8ee}
+@media(max-height:400px){#loadcover img{width:60px;height:60px}#loadcover strong{font-size:20px}#loadcover span{font-size:12px}}
