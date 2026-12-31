@@ -31,3 +31,5 @@
 #buildver{position:absolute;right:1.6%;bottom:1.6%;font:10px Arial,sans-serif;color:rgba(255,255,255,.55);text-shadow:0 1px 3px #000;pointer-events:none}
 #loadcover img{margin-bottom:4px}#loadcover strong{margin-bottom:4px}
 @media(max-height:400px),(max-width:700px){#hud{top:2%;left:1.5%;right:1.5%}#hud>*{margin-right:3px}#hud button{height:28px;width:28px;border-radius:10px;font-size:16px}#hud #soundbtn,#hud #musicbtn,#hud #fullbtn{width:28px;height:28px;font-size:15px}#hud #exitroom{min-width:45px;padding:0 5px;font-size:11px}#hud .label{padding:4px 6px}#hud .label strong{font-size:13px}#hud .label small{font-size:10px}#hud .badge{font-size:12px;padding:4px 5px}#comfortbadge{font-size:10px;padding:4px}#hint{font-size:11px;padding:4px}#actions button{font-size:10px;padding:4px 6px}#overlay .card{padding:10px 12px;max-height:100%;overflow:auto}#overlay h1{font-size:23px}#overlay p{font-size:13px}#buildver{font-size:9px}}
+#loadretry{display:none;pointer-events:auto;touch-action:manipulation;cursor:pointer}
+#loadcover{pointer-events:auto;-webkit-user-select:none}
