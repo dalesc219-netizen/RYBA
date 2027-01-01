@@ -431,6 +431,7 @@ function setScreen(play) {
 function start(free = false, interactive = true) {
   var _a2;
   setScreen(true);
+  if (document.body) document.body.classList.remove("rally-mode");
   state(chosenRole, chosenTrack, free, "play");
   S.speed = 0;
   S.liveControls = interactive;
@@ -556,6 +557,7 @@ function showGarage() {
   for (let k of ["gas", "steer", "brake", "resume"]) (_a2 = document.body) == null ? void 0 : _a2.classList.remove("tutorial-" + k);
   releasePedal();
   setScreen(false);
+  if (document.body) document.body.classList.remove("rally-mode");
   S.mode = "menu";
   S.actionOpen = false;
   S.waterHeld = false;
@@ -609,6 +611,7 @@ function holdPedal(id = null) {
 }
 function hardBrake() {
   if (S.mode !== "play" || S.actionOpen) return;
+  if (S.rally) S.rallyBrakeUntil = S.clock + 1.15;
   releasePedal();
   controlHold = null;
   S.manualStop = true;
@@ -692,7 +695,7 @@ function watchGate() {
 }
 function toggleSiren() {
   var _a2, _b2, _c;
-  if (S.mode !== "play") return;
+  if (S.mode !== "play" || S.rally) return;
   S.sirenOn = !S.sirenOn;
   S.nextSiren = S.clock + 4;
   let b = $("siren");
@@ -709,7 +712,7 @@ function toggleSiren() {
   } else tip("\u041C\u0438\u0433\u0430\u043B\u043A\u0430 \u0432\u044B\u043A\u043B\u044E\u0447\u0435\u043D\u0430", 1);
 }
 function nitro() {
-  if (S.mode !== "play" || S.actionOpen || S.nitro < 1 || S.nitroTime > 0 || S.parking || S.manualStop || S.tutorial) return;
+  if (S.mode !== "play" || S.rally && S.go>0 || S.actionOpen || S.nitro < 1 || S.nitroTime > 0 || S.parking || S.manualStop || S.tutorial) return;
   if (S.patient || S.gate && !S.gate.done && Math.abs(S.gate.z - S.pos) < 65) {
     tip("\u0417\u0434\u0435\u0441\u044C \u0432\u0430\u0436\u043D\u0435\u0435 \u0435\u0445\u0430\u0442\u044C \u0441\u043F\u043E\u043A\u043E\u0439\u043D\u043E", 1.6, 2);
     return;
@@ -752,7 +755,7 @@ function puff(x, z, height, color, size = 0.035) {
   if (S.particles.length > 80) return;
   S.particles.push({ x, z, height, color, size, life: 0.65 + Math.random() * 0.32 });
 }
-function bump(actor) {
+function bump(actor,impactFactor = .68) {
   if (S.clock < S.hitUntil) return;
   S.hitUntil = S.clock + 2;
   S.collisions++;
@@ -761,10 +764,57 @@ function bump(actor) {
   S.damage = Math.min(2, S.damage + 1);
   S.damageSide = actor && Math.abs(actor.x - S.x) > 0.12 ? Math.sign(actor.x - S.x) : S.collisions % 2 ? 1 : -1;
   if (!S.manualStop) S.targetSpeed = Math.max(S.controls === "simple" ? 32 : 24, S.targetSpeed - 18);
-  S.speed *= 0.68;
+  S.speed *= impactFactor;
   tip(S.patient ? "\u041E\u0441\u0442\u043E\u0440\u043E\u0436\u043D\u043E! \u041F\u0430\u0446\u0438\u0435\u043D\u0442\u0443 \u043D\u0443\u0436\u043D\u0430 \u0441\u043F\u043E\u043A\u043E\u0439\u043D\u0430\u044F \u0435\u0437\u0434\u0430." : "\u041A\u0443\u0437\u043E\u0432 \u043F\u043E\u0432\u0440\u0435\u0436\u0434\u0451\u043D! \u0418\u0449\u0438 \u0433\u0430\u0435\u0447\u043D\u044B\u0439 \u043A\u043B\u044E\u0447.", 1.8, 3);
   for (let i = 0; i < 14; i++) puff(S.x + (Math.random() - 0.5) * 1.6, S.pos + 0.3, Math.random() * 0.17, "#e7d8ac", 0.04 + Math.random() * 0.035);
   blip("bump");
+}
+function vehicleContact(actor, oldX, oldZ, dt, isRally = false) {
+  let reach = longitudinalReach(actor), width = lateralReach(actor);
+  let dx = actor.x - S.x, dz = actor.z - S.pos;
+  const px = actor.prevX == null ? actor.x : actor.prevX, pz = actor.prevZ == null ? actor.z : actor.prevZ;
+  if (S.jump >= clearance(actor) || !sweptContact(px-oldX,pz-oldZ,dx,dz,width,reach)) return false;
+  const newImpact = (actor.contactUntil || 0) <= S.clock && (Math.abs(actor.speed-S.speed)>3 || Math.abs(S.steerVel)>0.6 || Math.abs(actor.lateralVel || 0)>0.6);
+  if (newImpact) {
+    actor.contactUntil = S.clock + 1.2;
+    actor.recoveryUntil = S.clock + 0.9;
+    if (isRally) {
+      S.speed *= .86;
+      S.rallyRecoveryUntil = S.clock + .85;
+      actor.speed *= .79;
+      S.collisions++;
+      S.hitUntil = S.clock + 2;
+      for (let i=0;i<5;i++) puff(S.x,S.pos,.15,"#d4c7a6",.05);
+      blip("bump");
+    } else {
+      actor.speed *= .79;
+      bump(actor,.86);
+    }
+    S.braking = actor.braking = true;
+  }
+  if (Math.abs(dz)<reach+.1 && Math.abs(dx)<width+.08) {
+    let dir = Math.abs(dx)>.05 ? Math.sign(dx) : Math.abs(px-oldX)>.05 ? Math.sign(px-oldX) : S.x>0?-1:1;
+    let overlap = width+.09-Math.abs(dx), limit=ROAD-0.8;
+    let ax=clamp(actor.x+dir*overlap*.62,-limit,limit);
+    let playerX=clamp(S.x-dir*overlap*.38,-limit,limit);
+    if (Math.abs(ax-playerX) < width+.04) {
+      playerX=clamp(ax-dir*(width+.08),-limit,limit);
+      ax=clamp(playerX+dir*(width+.08),-limit,limit);
+    }
+    actor.x=ax; S.x=playerX;
+    actor.lateralVel=(actor.x-px)/Math.max(dt,.016);
+    S.steerVel=(S.x-oldX)/Math.max(dt,.016);
+    if (newImpact) {
+      actor.goalLane=clampLane(Math.round(actor.x/LANE));
+      S.lane=clampLane(Math.round(S.x/LANE));
+      actor.signal=0;
+    }
+  } else if (Math.abs(dx)<width && (pz-oldZ)*dz<0) {
+    // Swept pass through at high closing speed: keep the original fore/aft order.
+    if (pz>=oldZ) S.pos=Math.max(oldZ,Math.min(S.pos,actor.z-reach-.08));
+    else actor.z=Math.min(actor.z,S.pos-reach-.08);
+  }
+  return true;
 }
 function laneClear(a, ln) {
   let x = ln * LANE, own = dimensions(a.sprite);
@@ -772,6 +822,7 @@ function laneClear(a, ln) {
 }
 function updateActor(a, dt) {
   let goal = a.cruise, lead = null;
+  if ((a.recoveryUntil||0)>S.clock) goal=Math.min(goal,a.cruise*.72);
   a.prevZ = a.z;
   a.prevX = a.x;
   if (a === S.suspect && S.liveControls && !S.hasDriven) {
@@ -1142,6 +1193,7 @@ function update(dt) {
     if (tipTime <= 0) clearTip();
   }
   if (S.mode !== "play") return;
+  if (S.rally) { rallyUpdate(dt); return; }
   S.clock += dt;
   if (S.pedalTapUntil && S.clock >= S.pedalTapUntil) {
     S.pedalTapUntil = 0;
@@ -1306,7 +1358,7 @@ function update(dt) {
   if (leader) {
     let reach = longitudinalReach(leader), safe = reach + (S.controls === "simple" ? 2.2 : 1.2);
     if (nextPos > leader.z - safe) {
-      if (S.controls === "advanced" && S.speed > leader.speed + 13 && leader.z - S.pos < reach + 2.2) bump(leader);
+      if (S.speed > leader.speed + 13 && leader.z - S.pos < reach + 2.2 && (leader.contactUntil||0)<=S.clock) { leader.speed *= .79; leader.contactUntil=S.clock+1.2; leader.recoveryUntil=S.clock+0.9; bump(leader,.86); }
       nextPos = Math.max(S.pos, leader.z - safe);
       S.speed = Math.min(S.speed, leader.speed);
       S.braking = true;
@@ -1360,9 +1412,7 @@ function update(dt) {
         if (overlap && S.jump < clearance(a)) candidate.blocked = true;
       }
     }
-    if (overlap && S.jump < clearance(a) && (Math.abs(a.speed - S.speed) > 9 || Math.abs(S.steerVel) > 1.2)) {
-      bump(a);
-    }
+    if (overlap && S.jump < clearance(a)) vehicleContact(a,oldX,prevPos,dt,false);
   }
   if (wasAirborne && !S.jumpTime) {
     let wins = S.jumpFailed ? 0 : S.jumpCandidates.filter((c) => c.passed && !c.blocked).length;
@@ -1451,6 +1501,7 @@ function update(dt) {
 function updateHUD() {
   var _a2, _b2, _c, _d, _e, _f, _g, _h, _i;
   if (S.mode !== "play") return;
+  if (S.rally) { rallyHUD(); return; }
   let fb = $("successFeedback");
   if (fb) {
     let active = !!(S.feedback && S.feedback.until > S.clock);
@@ -1692,6 +1743,172 @@ bindMenu();
 refreshMenu();
 world.draw(S);
 requestAnimationFrame(loop);
+
+// Dedicated two-lap race engine. Rescue jobs retain their existing update path.
+const rallySpecs = {
+  snow:{base:5,len:560,grip:.56,curve:2.4,color:"#e5edf0"},
+  mud:{base:0,len:520,grip:.64,curve:2.1,color:"#917354"},
+  summer:{base:6,len:580,grip:.95,curve:1.0,color:"#ceb68c"},
+  desert:{base:4,len:630,grip:.72,curve:1.5,color:"#dfc28b"},
+  mountain:{base:2,len:510,grip:.82,curve:2.8,color:"#bab0a1"},
+  coast:{base:3,len:600,grip:.86,curve:1.35,color:"#d1c5a6"}
+};
+function rallyAssets() { return window.RallyCatalog || {cars:[],tracks:[]}; }
+function startRally(opts={}) {
+  const cat=rallyAssets(), car=cat.cars.find(c=>c.id===opts.carId)||cat.cars[0]||{id:"blue",sprite:"blue",width:1.9,label:"Машина"};
+  const id=rallySpecs[opts.trackId]?opts.trackId:"snow", conf=rallySpecs[id], track=cat.tracks.find(t=>t.id===id)||{id,label:"Ралли"};
+  const lapLen=Number(track.distance)||conf.len, config=Object.assign({},opts,{carId:car.id,trackId:id});
+  releasePedal(); controlHold=null; clearTip();
+  setScreen(true); state(0,conf.base,false,"play");
+  S.rally=true; S.rallyTrackId=id; S.rallyTrack=track.label; S.rallyConfig=config;
+  S.rallyLapLen=lapLen; S.rallyLap=1; S.rallyRank=3; S.rallyFinish=lapLen*2;
+  S.rallyEasy=opts.difficulty!=="profi" && opts.difficulty!=="advanced" && opts.assist!=="profi" && opts.assist!==false && opts.controls!=="advanced" && (opts.difficulty||opts.assist||opts.controls?true:controlMode!=="advanced");
+  S.controls=S.rallyEasy?"simple":"advanced";
+  S.rallyBrakeUntil=0; S.rallyRecoveryUntil=0; S.rallyDrifts=0; S.rallySurface=conf.color;
+  S.stage="drive"; S.gate=null; S.suspect=null; S.sirenOn=false; S.patient=false;
+  S.destinationZ=Infinity; S.vehicle=car.sprite||car.id; S.carWidth=car.width||1.95; S.color=config.color==="original"?"white":config.color||"white"; S.wheels=config.wheels||"classic"; S.tires=config.tires||"standard"; S.lights=config.lights||"standard"; S.glass=config.glass||"clear";
+  S.liveControls=true; S.hasDriven=true; S.nitro=2; S.go=2.2;
+  S.props=[];
+  const names={snow:["snowpine","snowpine","snowpine"],mud:["tree","oak2","rock"],summer:["oak2","birch","flowers"],desert:["cactus","rock2","rock3"],mountain:["rock3","pine","boulders"],coast:["palm","rock","shrub"]}[id];
+  for(let lap=-1;lap<3;lap++) for(let i=0;i<Math.floor(lapLen/22);i++) for(let side of [-1,1]) {
+    const z=lap*lapLen+9+i*22, n=names[mod(i*2+side,3)];
+    S.props.push({z,x:side*(9+(i*7%5)),name:n,w:n==="pine"||n==="snowpine"||n==="tree"||n==="oak2"?4.8:3.2,h:n==="pine"||n==="snowpine"?7:3.5});
+  }
+  S.obstacles=[];
+  for(let lap=0;lap<2;lap++) {
+    for(let i=0;i<3;i++) {
+      const z=lap*lapLen+Math.round(lapLen*(.22+i*.28)), lane=[0,-1,1][i];
+      S.obstacles.push({kind:i===1?"nitro":"ramp",z,x:lane*LANE,used:false});
+      if (i!==1) S.obstacles.push({kind:"nitro",z:z+32,x:[1,0,-1][i]*LANE,used:false});
+    }
+  }
+  const fleet=cat.cars.filter(c=>c.id!==car.id), grid=[[0,13],[-1,13],[1,0],[-1,-13],[1,-13]];
+  S.traffic=grid.map((g,i)=>{const a=fleet[i%Math.max(1,fleet.length)]||{sprite:["blue","yellow","traffic_green","traffic_orange","vinish_sedan"][i],width:1.9};return {raceId:i+1,sprite:a.sprite||a.id,width:a.width||1.95,z:g[1],x:g[0]*LANE,lane:g[0],goalLane:g[0],speed:0,cruise:83+i*3,signal:0,braking:false,lateralVel:0,yieldUntil:0,prevX:g[0]*LANE,prevZ:g[1],lastChange:0};});
+  if(document.body){document.body.classList.add("rally-mode");document.body.classList.toggle("simple-mode",S.rallyEasy);}
+  $("overlay").hidden=true; $("action").classList.remove("show"); $("turns").classList.remove("show"); $("map").classList.remove("show");
+  $("pause").textContent="Пауза"; if($("watchGate")) $("watchGate").hidden=true;
+  $("mission").textContent="Ралли · "+S.rallyTrack; $("objective").textContent="2 круга · Финишируй!";
+  tip("Приготовься! Гони, поворачивай и собирай нитро.",3,3);
+  rallyHUD();
+  return true;
+}
+function rallyUpdate(dt) {
+  S.clock+=dt;
+  if(S.go>0){S.go=Math.max(0,S.go-dt);return;}
+  S.elapsed+=dt;
+  const c=rallySpecs[S.rallyTrackId], easy=S.rallyEasy, oldX=S.x, oldZ=S.pos, oldSpeed=S.speed;
+  if(S.pedalTapUntil && S.clock>=S.pedalTapUntil){S.pedalTapUntil=0;releasePedal();}
+  if(S.manualStop && S.clock>=S.rallyBrakeUntil) S.manualStop=false;
+  let grip=c.grip;
+  if (/snow|winter|зим/i.test(S.tires)) grip=Math.min(1,grip+(S.rallyTrackId==="snow"?.18:.04));
+  if (/off|mud|gravel|гряз/i.test(S.tires)) grip=Math.min(1,grip+(["mud","desert","mountain"].includes(S.rallyTrackId)?.18:.05));
+  let phase=mod(S.pos,S.rallyLapLen)/S.rallyLapLen*Math.PI*2;
+  let curve=Math.sin(phase*2+c.curve)*c.curve;
+  let target= S.manualStop?22 : (easy?90:102)+(S.pedalHeld?18:0);
+  target-=Math.abs(curve)*(easy?3:6);
+  if(S.rallyRecoveryUntil>S.clock)target*=.65;
+  S.nitroTime=Math.max(0,S.nitroTime-dt);
+  if(S.nitroTime>0 && !S.manualStop) target+=55;
+  S.targetSpeed=target;
+  S.speed=lerp(S.speed,target,clamp(dt*(target<S.speed?2.1:.88),0,1));
+  S.braking=S.speed<oldSpeed-.2;
+  let drift=curve*(1-grip)*(easy?.21:.73)*S.speed/95;
+  S.x=clamp(lerp(S.x,S.lane*LANE,clamp(dt*(easy?4.4:2.4)*grip,0,1))+drift*dt,-ROAD+.8,ROAD-.8);
+  S.steerVel=lerp(S.steerVel,(S.x-oldX)/Math.max(dt,.016),clamp(dt*6,0,1));
+  S.camX=lerp(S.camX,S.x*.42,clamp(dt*3,0,1));
+  if (Math.abs(drift)>.33 && Math.abs(S.steerVel)>.22 && S.speed>65) {
+    S.slip=.35; S.rallyDrifts+=dt;
+    if(Math.random()<dt*12)puff(S.x,S.pos,.08,c.color,.08);
+  } else S.slip=Math.max(0,S.slip-dt);
+  if(S.jumpTime>0){S.jumpTime=Math.max(0,S.jumpTime-dt);S.jump=Math.max(0,Math.sin(S.jumpTime*Math.PI/S.jumpDuration)*S.jumpPower);}else S.jump=0;
+  S.pos+=S.speed*dt/3.6*1.62;
+  for(let a of S.traffic) {
+    a.prevZ=a.z;a.prevX=a.x;
+    if(a.finishTime){a.speed=0;continue;}
+    const pace=(easy?78:99)+a.raceId*3.8+Math.sin(a.z/75+a.raceId)*4;
+    let goal=pace-Math.abs(curve)*(easy?2.4:3.8);
+    // Keep easy opponents within reach without teleporting them.
+    if(easy && a.z>S.pos+85)goal-=14;
+    if(easy && a.z<S.pos-100)goal+=10;
+    if(a.recoveryUntil>S.clock)goal*=.57;
+    const peers=S.traffic.filter(b=>b!==a);
+    const lead=peers.find(b=>b.z>a.z && b.z-a.z<20 && Math.abs(a.x-b.x)<2.1);
+    if(lead)goal=Math.min(goal,Math.max(25,lead.speed+(lead.z-a.z-9)*2));
+    if(a.lastChange+4+a.raceId*.5<S.clock) {
+      let opts=[-1,0,1].filter(l=>l!==a.goalLane && Math.abs(S.pos-a.z)>14 && peers.every(b=>Math.abs(b.x-l*LANE)>2.1||Math.abs(b.z-a.z)>15));
+      if(opts.length)a.goalLane=opts[mod(a.raceId+Math.floor(S.clock/4),opts.length)];
+      a.lastChange=S.clock;
+    }
+    a.speed=lerp(a.speed,Math.max(16,goal),clamp(dt*(goal<a.speed?2:.85),0,1));
+    a.x=lerp(a.x,a.goalLane*LANE,clamp(dt*2.15*grip,0,1));
+    a.lateralVel=(a.x-a.prevX)/Math.max(dt,.016);
+    a.braking=goal<a.speed-4;
+    let z=a.z+a.speed*dt/3.6*1.62;
+    if(lead && Math.abs(lead.x-a.x)<2.1 && z>lead.z-longitudinalReach(lead,dimensions(a.sprite))-.1) { z=Math.max(a.z,lead.z-longitudinalReach(lead,dimensions(a.sprite))-.1);a.speed=Math.min(a.speed,lead.speed); }
+    a.z=Math.min(S.rallyFinish,z);
+    if(a.z>=S.rallyFinish && !a.finishTime)a.finishTime=S.elapsed;
+  }
+  for(let a of S.traffic) if(!a.finishTime)vehicleContact(a,oldX,oldZ,dt,true);
+  // Opponent-to-opponent contact: separate, never reset their position.
+  for(let i=0;i<S.traffic.length;i++)for(let j=i+1;j<S.traffic.length;j++){
+    const a=S.traffic[i],b=S.traffic[j];if(a.finishTime||b.finishTime)continue;
+    let width=(a.width+b.width)*.45, reach=longitudinalReach(b,dimensions(a.sprite)), dx=b.x-a.x,dz=b.z-a.z;
+    if(Math.abs(dx)<width && Math.abs(dz)<reach){
+      let dir=Math.abs(dx)>.01?Math.sign(dx):1, overlap=width-Math.abs(dx)+.1;
+      a.x=clamp(a.x-dir*overlap*.5,-ROAD+.8,ROAD-.8); b.x=clamp(b.x+dir*overlap*.5,-ROAD+.8,ROAD-.8);
+      if(Math.abs(a.x-b.x)<width-.02){let rear=a.z<b.z?a:b,front=rear===a?b:a; rear.z=Math.min(rear.z,front.z-reach-.1);}
+      if((a.recoveryUntil||0)<S.clock && (b.recoveryUntil||0)<S.clock){a.speed*=.85;b.speed*=.85;a.recoveryUntil=b.recoveryUntil=S.clock+.6;}
+    }
+  }
+  for(let o of S.obstacles)if(!o.used && o.z>=oldZ-2 && o.z<=S.pos+2 && Math.abs(o.x-S.x)<1.33 && S.jumpTime<=0){
+    if(o.kind==="ramp"&&launchJump(true)){o.used=true;S.jumpOver++;S.points++;tip("Трамплин!",1);}
+    if(o.kind==="nitro"){o.used=true;S.nitro=Math.min(3,S.nitro+1);S.nitroCollected++;S.points++;for(let k=0;k<6;k++)puff(o.x,o.z,.15,"#5bd9ff",.05);blip("pickup");tip("Нитро +1",1);}
+  }
+  for(let p of S.particles){p.life-=dt;p.height+=dt*.15;p.z-=dt*.8;}
+  S.particles=S.particles.filter(p=>p.life>0);
+  const lastLap=S.rallyLap;
+  S.rallyLap=Math.min(2,Math.floor(S.pos/S.rallyLapLen)+1);
+  S.rallyRank=1+S.traffic.filter(a=>a.finishTime||a.z>S.pos).length;
+  if(lastLap!==S.rallyLap){S.nitro=Math.min(3,S.nitro+1);tip("Второй круг! Вперёд!",2,3);blip("reward");}
+  if(S.pos>=S.rallyFinish){S.pos=S.rallyFinish;finishRally();}
+}
+function rallyHUD(){
+  const lap=S.rallyLap, rank=S.rallyRank;
+  $("speed").textContent=Math.round(S.speed)+" км/ч";
+  $("rating").textContent="🏁 "+rank+"/6"; $("nitroCount").textContent=String(S.nitro);
+  $("damageStatus").textContent="Круг "+lap+"/2";
+  $("chapter").textContent=S.rallyTrack;
+  $("distance").textContent=Math.floor(S.elapsed)+" с · "+Math.max(0,Math.round(S.rallyFinish-S.pos))+" м";
+  setText("stageBadge","🏁 КРУГ "+lap+"/2");
+  setText("pickupStatus",S.nitro?"⚡ Нитро: "+S.nitro:"");
+  $("objective").textContent=S.go>0?"На старт!":("Круг "+lap+"/2 · Место "+rank+"/6");
+  $("progress").style.width=(S.pos/S.rallyFinish*100)+"%";
+  $("nitro").disabled=S.nitro<1 || S.nitroTime>0 || S.manualStop || S.go>0;
+  $("nitro").classList.toggle("active",S.nitroTime>0);
+  $("nitroBar").style.width=(S.nitroTime/3.25*100)+"%";
+  $("jump").disabled=S.speed<24||S.jumpTime>0||S.manualStop;
+  const gate=$("gateStatus");if(gate)gate.textContent="";
+  const patient=$("patientStatus");if(patient)patient.textContent="";
+  const siren=$("siren");if(siren)siren.classList.remove("active");
+}
+function finishRally(){
+  if(S.mode!=="play")return;
+  clearTip();releasePedal();setScreen(false);S.mode="result";S.speed=0;
+  const rank=S.rallyRank, stars=1+(rank<=3?1:0)+(S.collisions<=2?1:0), cfg=S.rallyConfig;
+  S.earnedStars=stars; progress.stars+=stars;
+  const key="rally-"+S.rallyTrackId;
+  progress.medals[key]=Math.max(progress.medals[key]||0,stars);
+  if(!progress.rally)progress.rally={};
+  const old=progress.rally[key]||{};
+  progress.rally[key]={time:Math.min(old.time||Infinity,S.elapsed),place:Math.min(old.place||6,rank)};
+  save();$("overlay").hidden=false;
+  $("menu").innerHTML='<div class="bigtext victory"><div class="victory-icon">🏁</div><h1>Финиш!</h1><p class="victory-stars">'+"★".repeat(stars)+"☆".repeat(3-stars)+'</p><p>Место '+rank+' из 6 · '+Math.round(S.elapsed)+' с</p><p>Два круга пройдены! + '+stars+' ★</p><p>Прыжки: '+S.jumpOver+' · Столкновения: '+S.collisions+'</p><button class="start" id="repeat">Ещё гонка</button> <button class="small" id="toGarage">В гараж</button></div>';
+  if($("repeat"))$("repeat").onclick=()=>startRally(cfg);
+  if($("toGarage"))$("toGarage").onclick=showGarage;
+  blip("success");
+}
+window.RallyAPI={start:startRally,state:()=>({rally:!!S.rally,mode:S.mode,lap:S.rallyLap,place:S.rallyRank,elapsed:S.elapsed,pos:S.pos,total:S.rallyFinish,trackId:S.rallyTrackId,car:S.vehicle,stars:progress.stars,collisions:S.collisions,traffic:S.traffic.map(a=>Object.assign({},a))}),update,steer,nitro,brake:hardBrake,pedalDown:holdPedal,pedalUp:releasePedal,garage:showGarage};
+
 window.__misha = { version: 7, frame: () => world.frameChoice(S, { sprite: S.vehicle, speed: S.speed, x: S.x, z: S.pos }, true), state: () => ({ ...S, traffic: S.traffic.map((a) => ({ ...a })), suspect: S.suspect ? { ...S.suspect } : null, stars: progress.stars, stickers: { ...progress.stickers }, fps: frameRate }), start: (r, t, free = false, controls = "advanced") => {
   chosenRole = r;
   chosenTrack = t;

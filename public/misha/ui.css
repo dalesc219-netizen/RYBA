@@ -73,3 +73,166 @@ body.tutorial-gas .action,body.tutorial-steer .action,body.tutorial-brake .actio
 @media(orientation:landscape) and (min-width:901px){.pick-column .sticker{min-height:64px}.pick-column .sticker small{font-size:12px}.pick-column .sticker-book h3{font-size:15px}}
 
 @supports not (aspect-ratio: 1 / 1) { #map, #minimap { width:100px;height:100px; } }
+
+/* V8: a child-sized garage and thumb dashboard. Explicit pixel viewport for older WebKit. */
+:root{--visible-h:100vh;--visible-w:100vw}
+html,body,.shell,.stage{width:100%;height:var(--visible-h);max-height:var(--visible-h);overflow:hidden}
+body{position:fixed;top:0;left:0;right:0}
+[hidden]{display:none!important}
+button:active{transform:scale(.97)}
+.hud{padding:24px;padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom));padding-left:calc(24px + env(safe-area-inset-left));padding-right:calc(24px + env(safe-area-inset-right))}
+body.driving .bottom{display:flex;position:relative;align-items:flex-end;justify-content:space-between;margin:0;padding:0;width:100%;pointer-events:none}
+body.driving .steer-controls{margin-right:auto;align-items:flex-end}
+body.driving .fallback-pedals{margin-right:8px;align-items:flex-end}
+body.driving .drive-controls{align-items:flex-end}
+body.driving .ctl{width:72px;height:72px;min-width:52px;min-height:52px;border-radius:20px;box-shadow:0 5px 0 #071c2b,0 6px 15px #0005}
+body.driving .ctl.gas-pedal{width:85px;height:112px}
+body.driving .ctl.gas-pedal svg{height:74px}
+body.driving .ctl.nitro{width:68px;height:82px}
+body.driving #nitro:disabled{display:flex!important;opacity:.5}
+body.driving .stats{gap:8px;padding:8px}
+body.driving .mission-panel{max-width:48%}
+body.driving .action{bottom:152px}
+body.driving.tutorial-gas .action,body.driving.tutorial-steer .action,body.driving.tutorial-brake .action,body.driving.tutorial-resume .action{bottom:146px}
+body.driving .banner{top:24%;font-size:15px}
+body.driving .control>button{margin:0 3px}
+body.driving .control{gap:2px}
+.rotate-screen{display:none;position:fixed;top:0;bottom:0;left:0;right:0;z-index:9999;background:#123759;color:white;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px}
+.rotate-screen div{font-size:80px;color:#ffdb78}.rotate-screen h2{font-size:28px}.rotate-screen p{margin-top:15px}
+@media (orientation:portrait){body .rotate-screen{display:flex}}
+body:not(.driving) .overlay{display:flex;align-items:center;justify-content:center;padding:24px;padding-top:calc(24px + env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom));background:#0d2f50;background-image:radial-gradient(ellipse at 70% 8%,#3a8aaf 0%,#143c65 60%,#0d2543 100%)}
+body:not(.driving) .menu{width:100%;max-width:1100px;height:100%;max-height:100%;padding:16px 21px;border:2px solid #72b5d3;border-radius:27px;background:linear-gradient(180deg,#1b5074,#112d4b);box-shadow:0 8px 0 #071c35,0 16px 38px #03172780;position:relative;overflow:hidden}
+body:not(.driving) .garage-header{margin:0 0 9px;min-height:55px;flex-shrink:0}
+.garage-header h1{font-size:31px;color:#fff4d6;text-shadow:0 3px 0 #0b3153}.garage-header h1 span{color:#ffd15a}.brand-kicker{font-size:10px}
+.mode-switch{display:flex;margin:0 0 12px;flex-shrink:0}
+.mode-switch button{min-height:65px;flex:1;background:#173c60;border:2px solid #6ab0d9;border-radius:16px;margin-right:8px;font-size:21px;font-weight:900;color:#d9ecf5;box-shadow:0 4px 0 #0d2841}
+.mode-switch button:last-child{margin:0}
+.mode-switch button span{font-size:29px;vertical-align:middle;margin-right:6px}
+.mode-switch button[aria-pressed=true]{color:#193849;background:linear-gradient(#ffe383,#ffbf44);border-color:#fff1b7;box-shadow:0 4px 0 #94601f}
+body:not(.driving) .menu>.garage-grid{flex:1;display:grid;grid-template-columns:42% 58%;gap:0;min-height:0;overflow:auto;padding:3px}
+.pick-column{padding-right:12px;min-width:0}.vehicle-column{padding-left:8px;min-width:0}
+.section-title span{background:#ffcf56;color:#19384e}.section-title h2{font-size:16px;color:#ebf7ff}
+body:not(.driving) .garage-stage{height:57%;min-height:155px;border-radius:22px;border:2px solid #9ed5e5}
+body:not(.driving) .garage-stage #garagePreview{max-height:90%;max-width:86%;object-fit:contain}
+body:not(.driving) .variants{min-height:75px}
+body:not(.driving) .garage-hint{margin:4px 0;font-size:12px}
+body:not(.driving) .menu>.garage-footer{display:flex;margin:6px 0 0;padding:7px 0 0;justify-content:center;background:transparent;position:relative;border:0;flex-shrink:0}
+.garage-footer .start{width:100%;max-width:530px;min-height:58px;border:2px solid #fff4bd;background:linear-gradient(#ffe690,#ffc144);color:#16334a;border-radius:21px;box-shadow:0 5px 0 #a96d22;font-size:27px;justify-content:center}
+.garage-tools{display:flex;justify-content:center;flex-shrink:0}
+.garage-tools button{margin:0 4px;min-width:100px;font-size:14px;min-height:44px;background:#224f6e;border:1px solid #81b9d1}
+body:not(.driving) .credits{position:absolute;right:8px;bottom:5px;font-size:9px;opacity:.8;background:#183855;z-index:4;max-width:200px}
+body:not(.driving) .credits[open]{bottom:10px;padding:8px;max-width:65%;opacity:1}
+.rescue-page .service-card{min-height:70px;padding:5px 3px}.rescue-page .service-card img{height:45px}.rescue-page .service-card small{display:none}
+.rescue-page .tracks{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.rescue-page .tracks .route-card{min-height:75px}.rescue-page .route-card small{display:none}.rescue-page .route-card b{font-size:11px}
+.rescue-page .route-heading{margin-top:13px}
+.rescue-page .base-name{font-size:10px}
+.garage-panel-shade{position:absolute;z-index:8;inset:0;top:0;left:0;right:0;bottom:0;background:#061d36b8;display:flex;align-items:center;justify-content:center;padding:20px}
+.garage-panel{width:580px;max-width:96%;max-height:94%;overflow:auto;background:linear-gradient(#265f81,#133b58);border:2px solid #8cc8e7;border-radius:24px;padding:19px;color:#fff}
+.garage-panel-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.garage-panel-header h2{font-size:22px}.garage-panel-header button{font-size:23px;width:50px;min-height:50px}
+.garage-panel .settings{display:block}.garage-panel .settings>button{margin-top:12px;min-height:50px}
+.garage-panel .control-mode{flex-wrap:wrap}.garage-panel .control-mode button{margin:4px;min-height:48px}
+.rally-page{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;padding:2px}
+.rally-split{display:flex;min-height:180px;flex:1}
+.rally-main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative;margin-right:14px}
+.rally-hero{position:relative;flex:1;min-height:160px;border-radius:22px;overflow:hidden;isolation:isolate;border:2px solid #acdbf6;background:linear-gradient(140deg,#89c5dd,#366186 60%,#162e53);display:flex;align-items:center;justify-content:center}
+.rally-hero:before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background-image:linear-gradient(180deg,#09375110,#102e48b0),var(--rally-bg);background-size:cover;background-position:center;z-index:-1}
+.rally-hero img{position:absolute;width:60%;height:85%;max-width:330px;top:0;left:20%;object-fit:contain;filter:drop-shadow(0 10px 8px #0006)}
+.rally-hero .rally-label{position:absolute;left:14px;bottom:11px;font-size:19px;font-weight:900;text-shadow:0 2px 3px #001c35}
+.rally-hero .rally-label span{display:block;font-size:12px;color:#ffdf8d}
+.rally-nav{position:absolute;top:38%;width:49px;height:52px;background:#183e62e8;border:2px solid #aad7ef;border-radius:14px;font-size:32px;font-weight:900}.rally-nav.prev{left:10px}.rally-nav.next{right:10px}
+.rally-choices{width:41%;min-width:0;display:flex;flex-direction:column}
+.rally-tracks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(68px,1fr);gap:6px;flex:1;margin-top:6px}
+.rally-track{position:relative;overflow:hidden;border:2px solid #74aacb;border-radius:12px;background:#284d68;background-size:cover;background-position:center;min-height:70px;display:flex;align-items:flex-end;justify-content:center}
+.rally-track b{font-size:12px;background:#0e2948dd;padding:6px 3px;width:100%;text-align:center}
+.rally-track[aria-pressed=true]{border:3px solid #ffdb70;box-shadow:0 0 0 1px #ffdb70}
+.rally-track[aria-pressed=true] b{background:#ffce55;color:#1a3c55}
+.rally-car-list{display:flex;overflow-x:auto;padding:5px 0 0;flex-shrink:0;min-height:70px;-webkit-overflow-scrolling:touch}
+.rally-car{display:flex;flex-shrink:0;flex-direction:column;align-items:center;justify-content:center;width:91px;min-height:68px;border:2px solid #6c9cb7;border-radius:12px;background:#183d5d;margin-right:6px;font-size:10px;font-weight:bold}
+.rally-car img{width:62px;height:40px;object-fit:contain}
+.rally-car[aria-pressed=true]{border:2px solid #ffdb6d;background:#325e77;color:#fff6c1}
+.rally-tuning-row{margin-bottom:13px}
+.rally-tuning-row h3{font-size:15px;color:#b9daef;margin-bottom:5px}
+.rally-tuning-row button{min-height:48px;min-width:55px;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;padding:8px;margin:3px;border:2px solid #7eabc9;background:#143d60;border-radius:12px}
+.rally-tuning-row button[aria-pressed=true]{border-color:#ffdc7f;box-shadow:0 0 0 2px #ffd65b;color:#ffecbe}
+.rally-tuning-row .rally-swatch{border-color:#fff8}
+.rally-tuning-row .rally-swatch[aria-pressed=true]{border:3px solid #ffeaa9}
+@media (max-height:570px) and (orientation:landscape){
+body:not(.driving) .menu{padding:8px 13px}.garage-header h1{font-size:24px}.brand-kicker{display:none}body:not(.driving) .garage-header{min-height:38px;margin-bottom:4px}
+.mode-switch{margin-bottom:6px}.mode-switch button{min-height:44px;font-size:17px}.mode-switch button span{font-size:22px}
+.garage-tools button{min-height:40px}.garage-footer .start{min-height:45px;font-size:21px}
+.rescue-page .service-card{min-height:53px}.rescue-page .service-card img{height:31px}.rescue-page .tracks .route-card{min-height:55px}
+.rescue-page .route-heading{margin-top:4px}.section-title h2{font-size:12px}
+body:not(.driving) .garage-stage{min-height:100px;height:48%}.rally-hero{min-height:104px}
+.rally-car-list{min-height:50px}.rally-car{min-height:50px;width:80px}.rally-car img{height:28px}
+.rally-split{min-height:105px}.rally-tracks{grid-auto-rows:minmax(47px,1fr)}.rally-track{min-height:47px}
+body.driving .ctl{width:55px;height:55px;border-radius:15px}body.driving .ctl.gas-pedal{width:67px;height:85px}body.driving .ctl.gas-pedal svg{height:48px}
+body.driving .ctl.nitro{width:53px;height:65px}body.driving .ctl svg{width:28px;height:28px}body.driving .ctl span{font-size:9px}
+body.driving .action{bottom:120px}
+}
+.tuning-preview{width:100%;max-height:120px;object-fit:contain;background:#183c5e;border-radius:14px;margin-bottom:8px}
+.garage-tools .free-button{flex:0 1 auto;min-width:110px;max-width:235px;white-space:normal;font-size:12px}
+.rally-hero img,.rally-car img{-webkit-user-drag:none}
+body.driving .bottom .ctl:active{transform:translateY(3px) scale(.97)}
+@media (max-width:720px) and (orientation:landscape){
+body:not(.driving) .overlay{padding:24px}
+.garage-tools button{min-width:65px;font-size:11px;padding:4px 8px;min-height:44px}
+.garage-tools .free-button{min-width:75px;max-width:145px;font-size:10px}
+body.driving .control>button{margin:0 1px}
+body.driving .fallback-pedals{margin-right:3px}
+}
+/* Refinement after critique: model categories, not a row of all 13 cars. */
+.rally-families{display:flex;flex-shrink:0;justify-content:center;flex-wrap:wrap;margin:7px 0 0;gap:7px}
+.rally-family{min-height:44px;min-width:76px;flex:1;background:#183c62;border:2px solid #6fa0bc;border-radius:12px;padding:7px 10px;font-size:15px;font-weight:900;color:#f4f8ff;box-shadow:0 3px 0 #092740}
+.rally-family[aria-pressed=true]{background:linear-gradient(#ffe49a,#ffc548);color:#152c43;border-color:#fff1b1;box-shadow:0 3px 0 #a67624}
+.rally-car-list{justify-content:center;overflow-x:auto;min-height:82px;padding:7px 0}
+.rally-car{width:128px;min-height:73px;flex:0 0 128px;font-size:14px;box-shadow:0 3px 0 #0c2e45}
+.rally-car img{width:98px;height:53px}
+.rally-hero img{width:82%;height:86%;max-width:460px;left:9%;top:0}
+.rally-hero .rally-label strong{font-size:clamp(20px,3vw,34px);line-height:1.04}
+.rally-hero .rally-label span{font-size:15px}
+.rally-choices{width:39%}.rally-track b{font-size:15px;padding:8px 3px}
+.rally-track{box-shadow:0 4px 0 #092f4b;border-width:2px}
+.garage-tools button{border-radius:15px;font-size:16px;box-shadow:0 3px 0 #0c2f4d}
+body.driving .bottom{gap:4px}body.driving .bottom .ctl{font-size:16px}
+body.driving .steer-controls .ctl{background:linear-gradient(#2c648b,#174465);border-color:#95d8fd}
+body.driving .fallback-pedals .jump{background:linear-gradient(#ffca54,#cc7920);border-color:#ffdf8a}
+body.driving .fallback-pedals .brake{background:linear-gradient(#fff0cc,#c9d0d5);color:#122d44;border-color:#fff6e3}.fallback-pedals .brake svg{stroke:#173a51}
+body.driving .gas-pedal{background:linear-gradient(#a6e95d,#5aaa36);border-color:#dbff9a;color:#153e19}.ctl.gas-pedal span{color:#143e25}
+body.driving .nitro{background:linear-gradient(#159ee8,#175fc0);border-color:#79dafa}
+@media(max-height:570px) and (orientation:landscape){.rally-families{gap:3px;margin-top:3px}.rally-family{min-height:38px;min-width:61px;font-size:11px;padding:2px 6px}.rally-car-list{min-height:55px;padding:3px 0}.rally-car{min-height:50px;width:90px;flex-basis:90px;font-size:11px}.rally-car img{height:30px;width:66px}.rally-track b{font-size:11px;padding:3px 0}}
+/* Two-thumb grip: arrows+jump left, brake+nitro+gas right, no center overlap. */
+body.button-mode.driving .bottom{height:112px;min-height:112px;display:block}
+body.button-mode.driving .bottom .steer-controls{position:absolute;left:0;bottom:0;margin:0}
+body.button-mode.driving .bottom .drive-controls{position:absolute;right:0;bottom:0;margin:0}
+body.button-mode.driving .bottom .fallback-pedals{position:absolute;left:0;right:0;bottom:0;height:0;margin:0;display:block!important;pointer-events:none}
+body.button-mode.driving .bottom #jump{position:absolute;left:0;bottom:86px;pointer-events:auto}
+body.button-mode.driving .bottom #brake{position:absolute;right:177px;bottom:0;pointer-events:auto}
+body.rally-mode.driving #siren,body.rally-mode.driving #pickupStatus,body.rally-mode.driving #patientStatus,body.rally-mode.driving #stageBadge{display:none!important}
+body.rally-mode.driving .mission-panel .mission-heading{display:none}
+body.rally-mode.driving .mission-panel{min-width:190px;max-width:44%}
+body.rally-mode.driving .mission-panel .routeinfo{margin:0 0 7px;font-size:15px}
+body.rally-mode.driving .speed-group b{font-size:27px}
+body.rally-mode.driving .stars{font-size:25px}
+body.rally-mode.driving .damage-status{font-size:15px}
+.game-version{display:inline-block;font-size:10px;font-weight:700;color:#e3f7ff;margin-left:10px}
+@media(max-height:570px) and (orientation:landscape){
+body.button-mode.driving .bottom{height:85px;min-height:85px}
+body.button-mode.driving .bottom #jump{bottom:66px}
+body.button-mode.driving .bottom #brake{right:134px}
+body.rally-mode.driving .speed-group b{font-size:19px}body.rally-mode.driving .stars{font-size:19px}body.rally-mode.driving .damage-status{font-size:12px}
+body.rally-mode.driving .mission-panel .routeinfo{font-size:11px}
+}
+/* One scene, not a settings dashboard: the vehicle sits in the original game garage. */
+body:not(.driving) .overlay{background:linear-gradient(180deg,#0b315277,#112b45bd),url(assets/rally_garage.jpg) center/cover no-repeat}
+body:not(.driving) .menu{background:linear-gradient(180deg,#173b5bdf,#0d2f49f2);border-color:#90c7e680;border-radius:26px}
+.rally-hero:before{background-image:linear-gradient(0deg,#071d39c5,transparent 28%),url(assets/rally_garage.jpg);background-position:center 58%;background-size:cover}
+.rally-hero img{top:6%;height:77%;filter:drop-shadow(0 13px 10px #000b)}
+.rally-tracks{position:relative;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(65px,1fr);padding:11px;gap:12px;background:linear-gradient(145deg,#305f6c,#1c4560);border-radius:18px;border:1px solid #9ed5de}
+.rally-tracks:before{content:'';position:absolute;left:15%;right:15%;top:10%;bottom:10%;border:5px dotted #ffe1a5;border-radius:42%;pointer-events:none;opacity:.5}
+.rally-track{min-height:60px;border-radius:15px;z-index:1}
+.rally-track[aria-pressed=true]:after{content:'✓';position:absolute;right:5px;top:5px;width:26px;height:26px;line-height:26px;border-radius:50%;font-weight:900;color:#142c43;background:#ffdc67}
+.rescue-page .tracks{grid-template-columns:repeat(3,minmax(0,1fr))}
+.rescue-page .tracks .route-card{min-height:67px}.rescue-page .route-card b{font-size:13px}
+@media(max-height:570px) and (orientation:landscape){.rally-tracks{gap:4px;padding:4px;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(43px,1fr)}.rally-track{min-height:43px}.rescue-page .tracks{grid-template-columns:repeat(4,minmax(0,1fr))}.rescue-page .tracks .route-card{min-height:54px}.rescue-page .route-card b{font-size:11px}}

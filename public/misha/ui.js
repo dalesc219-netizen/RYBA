@@ -4,9 +4,9 @@
   const menu = document.getElementById("menu");
   if (!menu) return;
   const q = (sel, root = document) => root.querySelector(sel), get = (id) => document.getElementById(id);
-  let useButtons = false;
+  let useButtons = true;
   try {
-    useButtons = localStorage.getItem("misha-button-mode") === "true";
+    useButtons = localStorage.getItem("misha-button-mode") !== "false";
   } catch {
   }
   function syncButtons() {

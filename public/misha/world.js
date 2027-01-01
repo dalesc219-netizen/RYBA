@@ -130,6 +130,26 @@ window.World = (() => {
     "tower"
   ];
   const fallback = { lighthouse: "tower", coastalhouse: "cottage", lifeguard: "lookout", palm: "tree", cactus: "shrub", adobe: "barn", archrock: "rock2", fuelstop: "busstop", snowpine: "pine", windmill: "barn", hangar: "building", tower: "streetlight", pano3: "pano0", pano4: "pano2", pano5: "pano2", pano6: "pano0", pano7: "pano1", oak2: "tree", birch: "tree", firgroup: "pine", shrub: "rock", cottage: "building", timber: "building", wall: "rock", fence: "rock", castle2: "castle", barn: "building", boulders: "rock", sign: "streetlight", apartment: "building", brick: "building", glass: "hospital", bakery: "building", busstop: "building", trafficlight: "streetlight", bench: "rock", planter: "tree", roadworks: "ramp", crosssign: "rail_signal", van: "blue", tram: "building", rock2: "rock", rock3: "rock", pines2: "pine", flowers: "shrub", chalet: "building", guardrail: "rock", chevron: "rail_signal", lookout: "building", reflector: "chevron", hedge: "shrub", wirefence: "fence" };
+  const rallyThemes = {
+    snow:{kind:"snowforest",road:"#b8c5c7",verge:"#e9f1f3",bg:["#e8eff2","#bccbd4"],amp:17,wave:2,grade:1.6,base:5,tex:"rally_snow_road"},
+    mud:{kind:"woods",road:"#846752",verge:"#a68b66",bg:["#bea17c","#8f6947"],amp:18,wave:2,grade:.7,base:0,tex:"rally_mud_road"},
+    summer:{kind:"farm",road:"#bca17c",verge:"#b6a36e",bg:["#bac27a","#73934f"],amp:11,wave:1,grade:.7,base:6,tex:"rally_summer_road"},
+    desert:{kind:"desert",road:"#cbb183",verge:"#d5b987",bg:["#d9b986","#b88b52"],amp:20,wave:1,grade:1.8,base:4,tex:"rally_desert_road"},
+    mountain:{kind:"mountain",road:"#98978b",verge:"#9d998e",bg:["#b5b4a0","#858679"],amp:20,wave:2,grade:2.4,base:2,tex:"rally_mountain_road"},
+    coast:{kind:"cliff",road:"#b9ae91",verge:"#bdba9e",bg:["#c8c69b","#a9ae80"],amp:15,wave:1,grade:1.2,base:3,tex:"rally_coast_road"}
+  };
+  let rallyView=null;
+  for (const id of Object.keys(rallyThemes)) {
+    const theme=rallyThemes[id],name="rally_"+id+"_pano";
+    names.push(name);fallback[name]="pano"+theme.base;
+    if(!names.includes(theme.tex))names.push(theme.tex);
+    fallback[theme.tex]=id==="snow"?"paving_tex":"gravel_tex";
+  }
+  for(const car of (window.RallyCatalog||{cars:[]}).cars||[]) {
+    const sprite=car.sprite||car.id;
+    for(const suffix of ["","_front","_rear_m16","_rear_p16"]) if(!names.includes(sprite+suffix)) names.push(sprite+suffix);
+    fallback[sprite]="blue";
+  }
   const frameTable = window.VehicleFrames || {};
   for (const [base, frames] of Object.entries(frameTable)) {
     if (!names.includes(base)) names.push(base);
@@ -158,6 +178,7 @@ window.World = (() => {
     assetTick++;
     let need = new Set(constants);
     need.add("pano" + s.track);
+    if(s.rally){need.add("rally_"+s.rallyTrackId+"_pano");need.add(rallyThemes[s.rallyTrackId].tex);}
     for (let z = s.pos - 15; z < s.pos + FAR + 55; z += 50) {
       let k = section(s.track, z, s.free).kind;
       for (let n of choices[k] || choices.village) {
@@ -203,6 +224,7 @@ window.World = (() => {
   const snowyKinds = /* @__PURE__ */ new Set(["snowtown", "snowforest", "snowrock", "ski"]);
   const desertKinds = /* @__PURE__ */ new Set(["deserttown", "desert", "canyon", "oasis"]);
   function section(track, z, free = false) {
+    if(rallyView) return {name:rallyView.rallyTrack,kind:rallyThemes[rallyView.rallyTrackId].kind};
     if (free) {
       const kinds = ["town", "boulevard", "market", "park", "plaza"];
       return { name: "\u0413\u043E\u0440\u043E\u0434\u0441\u043A\u0430\u044F \u0443\u043B\u0438\u0446\u0430", kind: kinds[mod(Math.floor(z / 180), kinds.length)] };
@@ -211,11 +233,15 @@ window.World = (() => {
     return routes[track].sections.find((s) => z < s.to) || routes[track].sections.at(-1);
   }
   function center(track, z, branch = 0, free = false) {
+    if(rallyView){let c=rallyThemes[rallyView.rallyTrackId],p=2*Math.PI*z/rallyView.rallyLapLen;
+      return c.amp*Math.sin(p*c.wave)+c.amp*.23*Math.sin(p*3+c.wave)+2*Math.sin(p*5);
+    }
     if (free) return 5 * Math.sin((z + branch * 12) / 65) + 2 * Math.sin((z + branch * 6) / 31);
     const amp = [15, 9, 24, 18, 23, 20, 13, 9][track], wave = [66, 89, 74, 56, 94, 69, 62, 79][track];
     return amp * Math.sin(z / wave) + amp * 0.3 * Math.sin(z / (wave * 0.46)) + 2.6 * Math.sin(z / 23 + track);
   }
   function grade(track, z, free) {
+    if(rallyView){let c=rallyThemes[rallyView.rallyTrackId],p=2*Math.PI*z/rallyView.rallyLapLen;return c.grade*(Math.sin(p*2)+.32*Math.sin(p*4));}
     if (free) return 0;
     let a = [0.35, 0.17, 2.1, 1.3, 1.5, 2.2, 0.7, 0.2][track];
     return a * Math.sin(z / 95) + a * 0.35 * Math.sin(z / 34);
@@ -264,13 +290,14 @@ window.World = (() => {
     mill: { wide: 0.14, edge: 3.4, verge: "#bc9f74", road: "#62665e", paint: "#eee4cb", side: "field" }
   };
   function profile(s, z) {
+    if(s.rally){let c=rallyThemes[s.rallyTrackId];return Object.assign({},styles[c.kind]||styles.woods,{wide:.25,edge:1.2,road:c.road,verge:c.verge,paint:"#d8cbb180"});}
     return styles[section(s.track, z, s.free).kind] || styles.village;
   }
   const widthMemo = /* @__PURE__ */ new Map();
   function widthProfile(s, z, key) {
     let step = 4, z0 = Math.floor(z / step) * step, t = (z - z0) / step;
     function at(n) {
-      let k = s.track + "|" + s.free + "|" + key + "|" + n;
+      let k = s.track + "|" + s.free + "|" + (s.rallyTrackId||"") + "|" + key + "|" + n;
       if (widthMemo.has(k)) return widthMemo.get(k);
       let total = 0, sum = 0;
       for (let i = -5; i <= 5; i++) {
@@ -412,7 +439,7 @@ window.World = (() => {
       resize();
     }
     function resize() {
-      let aspect = window.innerWidth && window.innerHeight ? clamp(Math.max(window.innerWidth, window.innerHeight) / Math.min(window.innerWidth, window.innerHeight), 1.2, 2.65) : 16 / 9;
+      let cw=canvas.clientWidth||window.innerWidth,ch=canvas.clientHeight||window.innerHeight;let aspect = cw&&ch ? clamp(Math.max(cw,ch)/Math.min(cw,ch), 1.2, 2.65) : 16/9;
       W = Math.round(H * aspect);
       let w = Math.round(W * (quality ? 1 : 0.8)), h = quality ? 540 : 432;
       if (c.width !== w || c.height !== h) {
@@ -553,7 +580,7 @@ window.World = (() => {
     function background(s) {
       var _a;
       let k = section(s.track, s.pos, s.free).kind;
-      let pano = asset("pano" + s.track);
+      let pano = asset(s.rally?"rally_"+s.rallyTrackId+"_pano":"pano" + s.track);
       let grad = g.createLinearGradient(0, 0, 0, HY + 15);
       grad.addColorStop(0, "#83c8ed");
       grad.addColorStop(1, "#e5f1ef");
@@ -565,6 +592,7 @@ window.World = (() => {
         g.drawImage(pano, (iw - sw) * shift, 0, sw, ih, 0, 0, W, HY + 43);
       }
       let palette = s.track === 4 ? ["#cdb28a", "#ac8356"] : s.track === 5 ? ["#e1e9ed", "#bfcfd7"] : s.track === 3 ? ["#cabe8b", "#97985b"] : s.track === 7 ? ["#a8a99d", "#8a8b81"] : ["#a0b17a", "#66884a"];
+      if(s.rally) palette=rallyThemes[s.rallyTrackId].bg;
       let g1 = g.createLinearGradient(0, HY, 0, H);
       g1.addColorStop(0, palette[0] + "00");
       g1.addColorStop(0.045, palette[0] + "80");
@@ -572,7 +600,7 @@ window.World = (() => {
       g1.addColorStop(1, palette[1]);
       g.fillStyle = g1;
       g.fillRect(0, HY, W, H - HY);
-      texturePlane(s, s.track === 4 ? "gravel_tex" : s.track === 5 ? "paving_tex" : s.track === 7 ? "paving_tex" : "grass_tex", s.track === 4 ? 4.5 : 4.7, s.track === 5 ? 0.2 : 0.56);
+      texturePlane(s, s.rally?(s.rallyTrackId==="snow"?rallyThemes.snow.tex:s.rallyTrackId==="desert"?rallyThemes.desert.tex:"grass_tex"):s.track === 4 ? "gravel_tex" : s.track === 5 ? "paving_tex" : s.track === 7 ? "paving_tex" : "grass_tex", s.track === 4 ? 4.5 : 4.7, s.rally?.16:s.track === 5 ? 0.2 : 0.56);
       let haze = g.createLinearGradient(0, HY, 0, HY + 50);
       haze.addColorStop(0, "#a9b5a56e");
       haze.addColorStop(1, "#a9b5a500");
@@ -789,9 +817,27 @@ window.World = (() => {
       r.forEach((v, i) => i ? g.lineTo(v.x, v.y) : g.moveTo(v.x, v.y));
       g.closePath();
       g.clip();
-      texturePlane(s, "asphalt_tex", 3.3, 0.62);
+      texturePlane(s, s.rally?rallyThemes[s.rallyTrackId].tex:"asphalt_tex", 3.3, s.rally?.65:.62);
       g.restore();
-      roadDetail(s);
+      if(!s.rally)roadDetail(s);
+      if(s.rally){
+        for(let lap=0;lap<=2;lap++){
+          let z=lap*s.rallyLapLen;
+          if(z>cam+NEAR && z<cam+FAR)for(let i=0;i<10;i++)for(let row=0;row<2;row++){
+            let x=-roadWidth(s,z)+i*roadWidth(s,z)*.2;
+            band(s,z+row*.65,z+(row+1)*.65,x,x+roadWidth(s,z)*.2,(i+row)%2?"#293437":"#f5f3e7");
+          }
+        }
+        for(let lane of [-1,0,1])for(let wheel of [-.68,.68]){
+          let x=lane*LANE+wheel;
+          poly(pathRoad(s,x-.14,x+.14),s.rallyTrackId==="snow"?"#4d667130":s.rallyTrackId==="mud"?"#49332340":"#685b3d19");
+        }
+        // Rally ribbon and safety marker posts, not normal painted traffic lanes.
+        for(let side of [-1,1])for(let z=Math.ceil((cam+NEAR)/9)*9;z<cam+FAR;z+=9){
+          band(s,z,z+3,side*(roadWidth(s,z)-.04),side*(roadWidth(s,z)+.17),Math.floor(z/9)%2?"#f5f0d7":"#bc5940");
+        }
+        return;
+      }
       let start = Math.floor((cam + NEAR) / 6) * 6;
       for (let z = start; z < cam + FAR; z += 6) {
         let a = clamp(z, cam + NEAR, cam + FAR), b = clamp(z + 3, cam + NEAR, cam + FAR);
@@ -1070,12 +1116,24 @@ window.World = (() => {
       if (abs <= 4.5 && !pitch) selected = t.rear0 || null;
       return (selected == null ? void 0 : selected.file) && loaded(selected.file) ? { ...selected, key: k } : { file: base, key: "rear0" };
     }
+    const rallyPaintCache={};
+    function rallyPainted(name,s){
+      const im=asset(name), paint=window.RallyPaint;
+      if(!im||!paint||!paint.paint)return tint(name,s.color);
+      let gen=typeof paint.key==="function"?paint.key(name):0;
+      let key=[name,s.color,s.wheels,s.tires,s.lights,s.glass,gen].join("|");
+      if(rallyPaintCache[key])return rallyPaintCache[key];
+      const ca=document.createElement("canvas");ca.width=im.naturalWidth||im.width;ca.height=im.naturalHeight||im.height;
+      paint.paint(ca,im,{asset:name,color:s.rallyConfig&&s.rallyConfig.color||s.color,wheels:s.wheels,tires:s.tires,lights:s.lights,glass:s.glass},"rear");
+      if(Object.keys(rallyPaintCache).length>20)for(let k of Object.keys(rallyPaintCache).slice(0,8))delete rallyPaintCache[k];
+      return rallyPaintCache[key]=ca;
+    }
     function vehicle(s, o, player = false) {
       let calibrated = { vinish_fire: 2.5, vinish_ambulance: 2.25 }[o.sprite];
       if (calibrated) o = { ...o, width: calibrated };
       let x = o.x, z = o.z, q = project(s, z, x), k = q.k;
       if (q.d < NEAR || q.d > FAR || q.x < -270 || q.x > W + 270) return;
-      let base = o.sprite || "blue", f = frameChoice(s, o, player), name = f.file, im = player ? tint(name, s.color) : asset(name);
+      let base = o.sprite || "blue", f = frameChoice(s, o, player), name = f.file, im = player ? s.rally?rallyPainted(name,s):tint(name, s.color) : asset(name);
       if (!im) return;
       let baseIm = asset(base) || im, w0 = (o.width || 2.02) * k, jump = player ? Math.max(0, s.jump || 0) : 0, y = q.y - Math.min(jump, 3.8) * k * 0.72;
       let iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, w, h, dx, dy;
@@ -1102,7 +1160,7 @@ window.World = (() => {
       if (jump < 0.2) ellipse(q.x, q.y + 1, w0 * 0.36, w0 * 0.08, "#141e2680");
       g.save();
       g.translate(q.x, y);
-      let tunnel = routes[s.track].tunnel, shade = tunnel && !s.free && z >= tunnel[0] && z <= tunnel[1];
+      let tunnel = s.rally?null:routes[s.track].tunnel, shade = tunnel && !s.free && z >= tunnel[0] && z <= tunnel[1];
       if (shade && "filter" in g) {
         let glow = 0.81 + 0.09 * Math.sin(z * 0.78);
         g.filter = "brightness(" + glow.toFixed(2) + ") saturate(.86)";
@@ -1114,9 +1172,20 @@ window.World = (() => {
       if (shade && "filter" in g) g.filter = "none";
       let left = -w0 * 0.31, right = w0 * 0.31, bodyY = dy + h * 0.8;
       let actualTop = dy + h * 0.09;
-      if (player && s.wheels === "sport") {
+      if (player && !s.rally && s.wheels === "sport") {
         ellipse(dx + w * 0.12, dy + h * 0.94, w0 * 0.034, h * 0.018, "#c7d0d5");
         ellipse(dx + w * 0.88, dy + h * 0.94, w0 * 0.034, h * 0.018, "#c7d0d5");
+      }
+      if(player && s.rally && !window.RallyPaint){
+        if(s.glass && !["clear","standard","stock"].includes(s.glass)){
+          g.save();g.globalAlpha=.20;round(dx+w*.27,dy+h*.24,w*.46,h*.13,s.glass==="blue"?"#4a7cbb":"#07171e",h*.026);g.restore();
+        }
+        if(s.lights && !["standard","stock","classic"].includes(s.lights)){
+          const col=/blue|led/i.test(s.lights)?"#d6f1ff":"#ffdd9b";ellipse(left,bodyY,w0*.043,w0*.017,col);ellipse(right,bodyY,w0*.043,w0*.017,col);
+        }
+        if(s.tires && !["standard","stock","classic"].includes(s.tires)){
+          const col=/snow|winter/i.test(s.tires)?"#becacf":"#242a2c";ellipse(dx+w*.11,dy+h*.95,w0*.073,h*.027,col);ellipse(dx+w*.89,dy+h*.95,w0*.073,h*.027,col);
+        }
       }
       if (o.braking || player && s.braking) {
         let rad = Math.max(1, w0 * 0.05);
@@ -1419,7 +1488,7 @@ window.World = (() => {
       g.clip();
       g.fillStyle = "#b9daef";
       g.fillRect(ex.x - exitW, ex.y - exitH * 1.3, exitW * 2, exitH * 1.4);
-      let pano = asset("pano" + s.track);
+      let pano = asset(s.rally?"rally_"+s.rallyTrackId+"_pano":"pano" + s.track);
       if (pano) g.drawImage(pano, pano.naturalWidth * 0.27, 0, pano.naturalWidth * 0.45, pano.naturalHeight, ex.x - exitW * 0.55, ex.y - exitH * 1.02, exitW * 1.1, exitH * 0.5);
       g.fillStyle = s.track === 5 ? "#d9e8ea" : s.track === 4 ? "#b7976d" : "#94ad79";
       g.fillRect(ex.x - exitW * 0.6, ex.y - exitH * 0.52, exitW * 1.2, exitH * 0.55);
@@ -1463,8 +1532,9 @@ window.World = (() => {
     let lastPrefetch = "", blendCatch = 0, blendService = 0, blendSide = 0, lastDrawClock = null, lastDrawTrack = -1, lastDrawPos = 0, lastInside = null, crossCanvas = null, crossClock = -1;
     function draw(s) {
       var _a, _b, _c;
+      rallyView=s.rally?s:null;
       resize();
-      let preloadKey = s.track + "|" + s.vehicle + "|" + Math.floor(s.pos / 45) + "|" + s.role;
+      let preloadKey = s.track + "|" + (s.rallyTrackId||"") + "|" + s.vehicle + "|" + Math.floor(s.pos / 45) + "|" + s.role;
       if (preloadKey !== lastPrefetch) {
         lastPrefetch = preloadKey;
         prefetch(s);
@@ -1499,7 +1569,7 @@ window.World = (() => {
       }
       let bump = clamp(0.3 - (s.clock - (s.hitUntil - 2)), 0, 0.3);
       if (bump > 0) g.translate(Math.sin(s.clock * 45) * bump * 5, Math.cos(s.clock * 32) * bump * 3);
-      let tt = routes[s.track].tunnel, inside = !!(!s.free && tt && s.pos >= tt[0] && s.pos < tt[1]);
+      let tt = s.rally?null:routes[s.track].tunnel, inside = !!(!s.free && tt && s.pos >= tt[0] && s.pos < tt[1]);
       if (!reset && dt > 0 && lastInside !== null && lastInside !== inside && tt) {
         if (!crossCanvas) crossCanvas = document.createElement("canvas");
         if (crossCanvas.width !== canvas.width || crossCanvas.height !== canvas.height) {
@@ -1516,14 +1586,10 @@ window.World = (() => {
       else {
         background(s);
         terrain(s);
-        riverTexture(s);
-        coastLife(s);
-        treeBelt(s);
-        waitingBarge(s);
-        footprints(s);
-        shoulderTexture(s);
+        if(!s.rally){riverTexture(s);coastLife(s);treeBelt(s);waitingBarge(s);footprints(s);}
+        if(!s.rally)shoulderTexture(s);
         road(s);
-        roadside(s);
+        if(!s.rally)roadside(s);
       }
       let things = [];
       for (let p of s.props) {
@@ -1536,11 +1602,11 @@ window.World = (() => {
       if (s.suspect) things.push({ z: s.suspect.z, type: "car", p: s.suspect });
       if (!inside) {
         if (s.gate && Math.abs(s.gate.z - s.pos) < FAR) things.push({ z: s.gate.z, type: s.gate.type });
-        for (let p of people(s)) things.push({ z: p.z, type: "person", p });
+        if(!s.rally)for (let p of people(s)) things.push({ z: p.z, type: "person", p });
         if (tt && !s.free && tt[0] > s.pos - PD + NEAR && tt[0] - s.pos < FAR) things.push({ z: tt[0], type: "portal" });
         if (s.stage !== "drive" && s.stage !== "chase" && Number.isFinite(s.destinationZ)) things.push({ z: s.destinationZ, type: "goal" });
       }
-      things.push({ z: s.pos, type: "player", p: { z: s.pos, x: s.x, width: ((_c = (_b = frameTable[s.vehicle]) == null ? void 0 : _b.rear0) == null ? void 0 : _c.width) || (s.role === 2 ? 2.45 : s.role === 1 ? 2.2 : 1.98), sprite: s.vehicle } });
+      things.push({ z: s.pos, type: "player", p: { z: s.pos, x: s.x, width: s.carWidth || ((_c = (_b = frameTable[s.vehicle]) == null ? void 0 : _b.rear0) == null ? void 0 : _c.width) || (s.role === 2 ? 2.45 : s.role === 1 ? 2.2 : 1.98), sprite: s.vehicle } });
       things.sort((a, b) => b.z - a.z);
       for (let t of things) {
         if (t.type === "prop") prop(s, t.p);
@@ -1568,8 +1634,7 @@ window.World = (() => {
       }
       if (!inside) {
         living(s);
-        aircraft(s);
-        destination(s, true);
+        if(!s.rally){aircraft(s);destination(s, true);}
       }
       if (tt && !s.free) {
         let span = Math.max(12, (s.speed || 40) * 0.4), d = inside ? Math.min(s.pos - tt[0], tt[1] - s.pos) : Math.min(Math.abs(s.pos - tt[0]), Math.abs(s.pos - tt[1])), f = clamp(1 - d / span, 0, 1);
@@ -1603,6 +1668,7 @@ window.World = (() => {
       HY = 132;
       cameraYaw = 0;
       cameraSide = 0;
+      rallyView=null;
     }
     return { draw, project: (s) => project(s, s.pos, s.x), canvas, setQuality, frameChoice, people };
   }
